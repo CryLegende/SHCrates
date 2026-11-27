@@ -118,6 +118,15 @@ public class CrateManager {
         }
         loadCrateLocations();
         plugin.getLogger().info(loadedCrates.size() + " caisse(s) chargée(s) : " + String.join(", ", loadedCrates.keySet()) + ".");
+        // Deux caisses au même InternalID partagent leurs clés (physiques et virtuelles) : l'une ouvre l'autre
+        Map<String, String> parId = new HashMap<>();
+        for (Crate c : loadedCrates.values()) {
+            String autre = parId.putIfAbsent(c.getInternalID(), c.getId());
+            if (autre != null) {
+                plugin.getLogger().severe("InternalID en double (" + c.getInternalID() + ") : caisses " + autre + " et " + c.getId()
+                    + ". Leurs clés s'ouvrent l'une l'autre : donnez un InternalID unique à l'une des deux.");
+            }
+        }
     }
 
     /** Construit une caisse depuis son fichier (identifiant interne généré et réécrit s'il manque), sans l'enregistrer. */
