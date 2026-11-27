@@ -834,6 +834,8 @@ public class AnimationManager {
     private void sendWinMessage(Player player, Crate crate, Reward reward) {
         Tier tier = tierOf(reward);
         if (crate.getWinMessage() != null) {
+            // MessageGain: '' = pas de titre par lot (le titre est écrit une fois à l'ouverture, ex. piñata de la VoteParty)
+            if (crate.getWinMessage().isEmpty()) return;
             player.sendMessage(ChatUtils.colorize(crate.getWinMessage()
                 .replace("%crate_display_name%", crate.getDisplayName())
                 .replace("%reward_display_name%", reward.getDisplayName())

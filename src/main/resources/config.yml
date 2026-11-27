@@ -65,7 +65,8 @@
 #   OuvertureMultiple: false        Refuse /crate openall et le Shift+clic : une clé à la fois (par défaut : true).
 #   Relance: false                  Pas de relance pour cette caisse, même avec shcrates.reroll.* (par défaut : true).
 #   MessageGain: "..."              Message de gain de cette caisse à la place de crate_opened (messages.yml) :
-#                                   %crate_display_name%, %reward_display_name%, %tier%, %player_name%.
+#                                   %crate_display_name%, %reward_display_name%, %tier%, %player_name%. Vide ('') : pas
+#                                   de message par lot (titre écrit ailleurs, une fois).
 #   AnnonceReception: true          Message (key_received_announce), son (son_cle_recue) et état de la jauge quand le
 #                                   joueur reçoit des clés de cette caisse (par défaut : false).
 #   NomCle: '&bClé Rare'            Nom de la clé dans la ligne de réception key_received_line (« &b+1 Clé Rare »),
