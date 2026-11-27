@@ -172,6 +172,11 @@ public class MessageManager {
         for (int i = 0; i < keyValuePairs.length; i += 2) {
             placeholders.put(keyValuePairs[i], keyValuePairs[i + 1]);
         }
+        // Nom de la caisse sans ses couleurs, pour un titre qui impose la sienne (listes de récompenses)
+        String nom = placeholders.get("%crate_display_name%");
+        if (nom != null && !placeholders.containsKey("%crate_plain_name%")) {
+            placeholders.put("%crate_plain_name%", org.bukkit.ChatColor.stripColor(ChatUtils.colorize(nom)));
+        }
         return placeholders;
     }
 }

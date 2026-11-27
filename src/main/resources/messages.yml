@@ -203,6 +203,7 @@ placeholder_gauge_empty: "&8|"
 # %shcrates_premiere_<caisse>% tant que le joueur n'a jamais ouvert cette caisse (vide ensuite)
 placeholder_first_open: "&e✦ &7Votre première clé donne un lot %tier% &7ou mieux"
 
+# Partout où %crate_display_name% existe, %crate_plain_name% donne le même nom sans couleurs.
 # Ligne envoyée à chaque réception de clés, toutes caisses (format des listes de récompenses, comme la ligne de SHCoins
 # d'Essentials) : %cles% = « &b+2 Clés Rares » (NomCle / NomClePluriel de la caisse), %amount%, %crate_display_name%.
 # Vide = rien.
