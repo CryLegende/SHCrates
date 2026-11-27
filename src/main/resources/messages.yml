@@ -203,8 +203,13 @@ placeholder_gauge_empty: "&8|"
 # %shcrates_premiere_<caisse>% tant que le joueur n'a jamais ouvert cette caisse (vide ensuite)
 placeholder_first_open: "&e✦ &7Votre première clé donne un lot %tier% &7ou mieux"
 
-# Réception de clés d'une caisse qui a « AnnonceReception: true » (%amount%, %key_name%, %crate_display_name%)
-key_received_announce: "&7&l« &a&lSH &8&l» &7Vous avez reçu &a%amount%× %key_name%&7 ! À ouvrir au &a/box&7."
+# Ligne envoyée à chaque réception de clés, toutes caisses (format des listes de récompenses, comme la ligne de SHCoins
+# d'Essentials) : %cles% = « &b+2 Clés Rares » (NomCle / NomClePluriel de la caisse), %amount%, %crate_display_name%.
+# Vide = rien.
+key_received_line: "&8 • %cles%"
+# En plus, pour une caisse qui a « AnnonceReception: true » (%amount%, %key_name%, %crate_display_name%). Vide = rien
+# (le son et la jauge restent).
+key_received_announce: ""
 
 # --- /crate stats ---
 stats_header: "&7&l« &d&lSH &8&l» &7Box de &d%player% &7:"

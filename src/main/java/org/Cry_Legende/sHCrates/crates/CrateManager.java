@@ -186,6 +186,7 @@ public class CrateManager {
         crate.setWinMessage(config.getString("MessageGain"));
         crate.setDraws(config.getInt("Tirages", 1));
         crate.setAnnounceReception(config.getBoolean("AnnonceReception", false));
+        crate.setKeyLineNames(config.getString("NomCle"), config.getString("NomClePluriel"));
 
         ConfigurationSection gaugeSection = config.getConfigurationSection("Jauge");
         if (gaugeSection != null) {
@@ -703,8 +704,15 @@ public class CrateManager {
         announceReception(player, crate, amount);
     }
 
-    /** Message et son à la réception de clés d'une caisse qui a « AnnonceReception: true » (achat, quête, événement). */
+    /**
+     * Ligne de réception (key_received_line, au format des listes de récompenses, pour toutes les caisses), puis, si la
+     * caisse a « AnnonceReception: true » (achat, quête, événement) : message key_received_announce, son et jauge.
+     */
     private void announceReception(Player player, Crate crate, int amount) {
+        messageManager.sendRawMessage(player, "key_received_line", MessageManager.ph(
+            "%cles%", crate.keyLine(amount),
+            "%amount%", String.valueOf(amount),
+            "%crate_display_name%", crate.getDisplayName()));
         if (!crate.isAnnounceReception()) return;
         messageManager.sendRawMessage(player, "key_received_announce", MessageManager.ph(
             "%amount%", String.valueOf(amount),

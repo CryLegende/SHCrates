@@ -68,6 +68,8 @@
 #                                   %crate_display_name%, %reward_display_name%, %tier%, %player_name%.
 #   AnnonceReception: true          Message (key_received_announce), son (son_cle_recue) et état de la jauge quand le
 #                                   joueur reçoit des clés de cette caisse (par défaut : false).
+#   NomCle: '&bClé Rare'            Nom de la clé dans la ligne de réception key_received_line (« &b+1 Clé Rare »),
+#   NomClePluriel: '&bClés Rares'   et au pluriel ; couleur en tête. Par défaut : le nom de l'objet clé.
 #   PremiereOuverture: tres_rare    La toute première clé ouverte par un joueur tire seulement parmi les lots de ce
 #                                   palier ou d'un palier plus haut.
 #   Jauge:                          Après Seuil - 1 clés sans lot d'un des Paliers, la clé suivante tire seulement parmi

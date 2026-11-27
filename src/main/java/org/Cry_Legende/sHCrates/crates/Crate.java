@@ -52,6 +52,9 @@ public class Crate {
     private int draws = 1;
     // Message et son quand le joueur reçoit des clés de cette caisse
     private boolean announceReception = false;
+    // Nom de la clé dans la ligne de réception « +N Clés … » (NomCle / NomClePluriel), couleur comprise
+    private String keyLineName;
+    private String keyLineNamePlural;
     // Lots en rotation : un seul est gagnable chaque mois, à tour de rôle depuis rotationStart
     private List<String> rotation = Collections.emptyList();
     private YearMonth rotationStart = YearMonth.of(2026, 1);
@@ -284,6 +287,25 @@ public class Crate {
 
     public void setAnnounceReception(boolean announceReception) {
         this.announceReception = announceReception;
+    }
+
+    public void setKeyLineNames(String singular, String plural) {
+        this.keyLineName = singular;
+        this.keyLineNamePlural = plural;
+    }
+
+    /**
+     * Gain de clés au format des listes de récompenses : « &b+2 Clés Rares ». Couleur et nom viennent de NomCle /
+     * NomClePluriel (repli : nom de l'objet clé) ; la couleur de tête passe devant le « + ».
+     */
+    public String keyLine(int amount) {
+        String name = amount > 1 && keyLineNamePlural != null && !keyLineNamePlural.isBlank() ? keyLineNamePlural : keyLineName;
+        if (name == null || name.isBlank()) {
+            name = getKeyConfig() != null && getKeyConfig().getName() != null ? getKeyConfig().getName() : getDisplayName();
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^((?:[&§][0-9a-fk-orA-FK-OR])*)(.*)$", java.util.regex.Pattern.DOTALL).matcher(name);
+        if (!m.matches()) return "+" + amount + " " + name;
+        return m.group(1) + "+" + amount + " " + m.group(2);
     }
 
     public List<String> getRotation() {
