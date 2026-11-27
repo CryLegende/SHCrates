@@ -772,6 +772,16 @@ public class AnimationManager {
      *              récapitulatif s'en charge ; l'annonce au serveur d'un lot rare reste.
      */
     public void giveReward(Player player, Crate crate, Reward reward, Location physicalCrateLocation, boolean immediate, boolean quiet) {
+        giveReward(player, crate, reward, physicalCrateLocation, immediate, quiet, !quiet);
+    }
+
+    /**
+     * @param talk vrai pour écrire le bloc du lot : message de gain (titre), puis les commandes (qui écrivent leurs
+     *             lignes : clés, SHCoins…), puis les Messages du lot. Une ouverture à plusieurs tirages parle lot par
+     *             lot (quiet, mais talk) ; /crate openall se tait (récapitulatif).
+     */
+    public void giveReward(Player player, Crate crate, Reward reward, Location physicalCrateLocation, boolean immediate,
+                           boolean quiet, boolean talk) {
         if (reward == null) return;
         if (!player.isOnline()) {
             plugin.getLogger().warning(String.format("Reward %s from %s NOT given: %s is offline.", reward.getDisplayName(), crate.getDisplayName(), player.getName()));
@@ -780,13 +790,13 @@ public class AnimationManager {
 
         Runnable give = () -> {
             Tier tier = tierOf(reward);
-            if (!quiet) {
+            if (talk) {
                 sendWinMessage(player, crate, reward);
             }
             for (String cmd : reward.getCommands()) {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Papi.apply(player, cmd.replace("%player_name%", player.getName())));
             }
-            if (!quiet) {
+            if (talk) {
                 for (String msg : reward.getMessages()) {
                     player.sendMessage(ChatUtils.colorize(msg.replace("%player_name%", player.getName())));
                 }
@@ -925,9 +935,9 @@ public class AnimationManager {
         if (index < 0 || index >= opening.shown.size() || opening.given[index]) return;
         opening.given[index] = true;
         Reward reward = opening.shown.get(index);
-        giveReward(player, opening.crate, reward, null, immediate, true);
-        if (!immediate && player.isOnline()) {
-            sendWinMessage(player, opening.crate, reward);
+        boolean talk = !immediate && player.isOnline();
+        giveReward(player, opening.crate, reward, null, immediate, true, talk);
+        if (talk) {
             Bukkit.getScheduler().runTask(plugin, player::updateInventory);
         }
     }
