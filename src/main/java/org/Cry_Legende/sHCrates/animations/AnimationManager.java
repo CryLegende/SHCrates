@@ -97,6 +97,7 @@ public class AnimationManager {
         registerAnimation(new SceneAnimation(plugin, SceneKind.COFFRE_CELESTE));
         registerAnimation(new SceneAnimation(plugin, SceneKind.MIROIR));
         registerAnimation(new SceneAnimation(plugin, SceneKind.PINATA));
+        registerAnimation(new SceneAnimation(plugin, SceneKind.PAQUET));
     }
 
     public void registerAnimation(Animation animation) {
@@ -913,6 +914,11 @@ public class AnimationManager {
             }
 
             @Override
+            public void onCollectNow(Scene s, int index) {
+                giveMultiRewardNow(player, opening, index);
+            }
+
+            @Override
             public void onReveal(Scene s) {
                 // les lots sont donnés un par un (onCollect)
             }
@@ -942,6 +948,14 @@ public class AnimationManager {
         if (talk) {
             Bukkit.getScheduler().runTask(plugin, player::updateInventory);
         }
+    }
+
+    /** Comme {@link #giveMultiReward}, mais les commandes du lot sont jouées avant le retour (pas au tick suivant). */
+    private void giveMultiRewardNow(Player player, MultiOpening opening, int index) {
+        if (index < 0 || index >= opening.shown.size() || opening.given[index]) return;
+        opening.given[index] = true;
+        // pas de renvoi de tout l'inventaire (≈7 Ko) : les commandes qui donnent un objet envoient déjà la case changée
+        giveReward(player, opening.crate, opening.shown.get(index), null, true, true, player.isOnline());
     }
 
     /** Fin de l'ouverture : les lots pas encore donnés le sont (dans l'ordre), puis les données du joueur sont écrites. */

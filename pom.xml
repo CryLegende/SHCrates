@@ -6,7 +6,7 @@
 
     <groupId>org.Cry_Legende</groupId>
     <artifactId>SHCrates</artifactId>
-    <version>1.4.1</version>
+    <version>1.5.0</version>
     <packaging>jar</packaging>
 
     <name>SHCrates</name>
@@ -79,6 +79,13 @@
     </repositories>
 
     <dependencies>
+        <dependency>
+            <!-- fork SkyHand de BlockDisplayCreator (mvn install dans Plugins/Forks/BlockDisplayCreator) -->
+            <groupId>me.Genral_Breddok</groupId>
+            <artifactId>BlockDisplayCreator</artifactId>
+            <version>1.5.4.4</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>

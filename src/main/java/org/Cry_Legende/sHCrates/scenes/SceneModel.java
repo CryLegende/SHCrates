@@ -165,6 +165,11 @@ final class SceneModel {
             }
         }
 
+        /** Change l'échelle sans rien envoyer : la prochaine image de l'animation la prend. */
+        void rescale(float newScale) {
+            this.scale = newScale;
+        }
+
         /** Change l'échelle de tout le modèle, sur la pose visée par chaque pièce. */
         void scaleTo(float newScale, int ticks) {
             this.scale = newScale;

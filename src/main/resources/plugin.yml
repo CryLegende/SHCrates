@@ -9,6 +9,8 @@ softdepend:
   - SHLogs
   # SHNetwork est facultatif : sans lui, les clés virtuelles restent dans les fichiers de ce serveur comme avant.
   - SHNetwork
+  # BlockDisplayCreator est facultatif : avec lui, une décoration gagnée dans une scène sort sous son vrai modèle 3D.
+  - BlockDisplayCreator
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
 # Seul le mode réseau (clés virtuelles en MariaDB) s'en sert.
 libraries:

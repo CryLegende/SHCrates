@@ -15,7 +15,9 @@ public enum SceneKind {
     /** Box Cosmétique : le reflet du joueur essaie le cosmétique dans un miroir. */
     MIROIR("MIROIR", 1.25, 3.75, 3.8, false),
     /** Coffre de VoteParty : une piñata descend sous ses ballons, le joueur la frappe, tous les lots tombent devant lui. */
-    PINATA("PINATA", 2.2, 3.9, 4.4, true);
+    PINATA("PINATA", 2.2, 3.9, 4.4, true),
+    /** Boîte à décoration : un paquet cadeau tombe, le joueur le frappe, les lots en sortent (décorations sous leur vrai modèle). */
+    PAQUET("PAQUET", 1.7, 3.6, 3.6, true);
 
     private final String type;
     private final double radius;

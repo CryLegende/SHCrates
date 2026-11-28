@@ -267,6 +267,12 @@ scenes:
     - DecentHolograms
     - FancyNpcs
     - BlockDisplayCreator
+  # Décorations (blocs de BlockDisplayCreator) gagnées dans une scène (Boîte à décoration) : elles sortent sous leur vrai
+  # modèle 3D, en petit. La scène regarde l'objet que la récompense a donné : s'il porte cette clé, c'est un bloc BDC.
+  modeles-bdc:
+    cle: "blockdisplaycreator:custom-block-material"
+    # Hauteur du modèle dans la scène, en blocs : les petits sont grandis (jamais au-delà de leur taille réelle)
+    hauteur: 0.6
   # Sons des scènes (ancien nom ou clé, "" : aucun). Chacun répond à ce qui se voit au même moment.
   sons:
     coffre-chute: entity.phantom.swoop
@@ -280,6 +286,17 @@ scenes:
     coffre-ouverture: block.vault.open_shutter
     coffre-ejection: block.vault.eject_item
     coffre-fin: block.vault.deactivate
+    paquet-arrivee: block.note_block.chime
+    paquet-impact: block.wool.place
+    paquet-couvercle-pose: block.wool.place
+    paquet-coup: entity.player.attack.weak
+    paquet-ruban: entity.leash_knot.break
+    paquet-froissement: item.bundle.drop_contents
+    paquet-lot: block.note_block.chime
+    paquet-rare: entity.player.levelup
+    paquet-envol: entity.breeze.jump
+    paquet-ramasse: entity.item.pickup
+    paquet-fin: block.wool.break
     miroir-cadre: block.amethyst_block.resonate
     miroir-verre: block.beacon.power_select
     miroir-reflet: entity.illusioner.mirror_move

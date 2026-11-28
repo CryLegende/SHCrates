@@ -73,10 +73,12 @@ public final class SceneManager implements Listener {
     public void start() {
         spots.load();
         // modèle de la piñata lu tout de suite, pas pendant la première ouverture
-        try {
-            SceneModel.get(plugin, "pinata");
-        } catch (RuntimeException e) {
-            plugin.getLogger().log(Level.WARNING, "Modèle de scène pinata illisible : " + e.getMessage());
+        for (String name : List.of("pinata", PaquetScene.MODEL)) {
+            try {
+                SceneModel.get(plugin, name);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Modèle de scène " + name + " illisible : " + e.getMessage());
+            }
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
         ticker = Bukkit.getScheduler().runTaskTimer(plugin, this::tickAll, 1L, 1L);
@@ -101,9 +103,10 @@ public final class SceneManager implements Listener {
             }
             Location at = any.getLocation();
             World world = at.getWorld();
-            SceneModel model = SceneModel.get(plugin, "pinata");
+            List<org.bukkit.inventory.ItemStack> heads = new ArrayList<>(SceneModel.get(plugin, "pinata").heads);
+            heads.addAll(SceneModel.get(plugin, PaquetScene.MODEL).heads);
             List<Entity> spawned = new ArrayList<>();
-            for (org.bukkit.inventory.ItemStack head : model.heads) {
+            for (org.bukkit.inventory.ItemStack head : heads) {
                 spawned.add(world.spawn(at, org.bukkit.entity.ItemDisplay.class, d -> {
                     d.setVisibleByDefault(false);
                     d.setPersistent(false);
@@ -211,6 +214,7 @@ public final class SceneManager implements Listener {
             case COFFRE_CELESTE -> new VaultScene(this, owner, crate, reward, placement, test, listener);
             case MIROIR -> new MirrorScene(this, owner, crate, reward, placement, test, listener);
             case PINATA -> new PinataScene(this, owner, crate, reward == null ? List.of() : List.of(reward), placement, test, listener);
+            case PAQUET -> new PaquetScene(this, owner, crate, reward == null ? List.of() : List.of(reward), placement, test, listener);
         };
         return begin(owner, scene, placement, kind);
     }
@@ -221,7 +225,10 @@ public final class SceneManager implements Listener {
      */
     public Scene playMulti(Player owner, Crate crate, List<Reward> rewards, Placement placement, SceneKind kind, boolean test, MultiSceneListener listener) {
         abort(owner);
-        return begin(owner, new PinataScene(this, owner, crate, rewards, placement, test, listener), placement, kind);
+        Scene scene = kind == SceneKind.PAQUET
+            ? new PaquetScene(this, owner, crate, rewards, placement, test, listener)
+            : new PinataScene(this, owner, crate, rewards, placement, test, listener);
+        return begin(owner, scene, placement, kind);
     }
 
     private Scene begin(Player owner, Scene scene, Placement placement, SceneKind kind) {
@@ -339,6 +346,40 @@ public final class SceneManager implements Listener {
     }
 
     // ------------------------------------------------------------------ événements
+
+    /** Modèles BlockDisplayCreator gardés par les scènes : oubliés (un fichier de bloc a pu changer). */
+    public void forgetBdcModels() {
+        try {
+            if (BdcModels.available()) BdcModels.clear();
+        } catch (LinkageError ignored) {
+            // BlockDisplayCreator absent : rien à oublier
+        }
+    }
+
+    // ------------------------------------------------------------------ objets donnés par un lot
+
+    private Player capturing;
+    private final List<org.bukkit.inventory.ItemStack> captured = new ArrayList<>();
+
+    /** Pendant la remise d'un lot (synchrone) : retient les objets qui tombent près du joueur (inventaire plein). */
+    void beginCapture(Player player) {
+        capturing = player;
+        captured.clear();
+    }
+
+    List<org.bukkit.inventory.ItemStack> endCapture() {
+        capturing = null;
+        List<org.bukkit.inventory.ItemStack> out = List.copyOf(captured);
+        captured.clear();
+        return out;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onItemSpawn(org.bukkit.event.entity.ItemSpawnEvent event) {
+        Player p = capturing;
+        if (p == null || !event.getLocation().getWorld().equals(p.getWorld())) return;
+        if (event.getLocation().distanceSquared(p.getLocation()) <= 16) captured.add(event.getEntity().getItemStack().clone());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSneak(PlayerToggleSneakEvent event) {

@@ -24,14 +24,17 @@ import java.util.logging.Logger;
  * @param bedrockFallback   joueurs Bedrock : animation de repli en menu (Geyser n'affiche pas ces entités)
  * @param avoidPlugins      plugins d'hologrammes ou de PNJ (par paquets) dont la scène s'écarte
  * @param sounds            sons des scènes, par clé (voir {@link SceneSounds})
+ * @param bdcKey            clé (namespace:clé) de l'objet d'un bloc BlockDisplayCreator : le nom du bloc, pour montrer son modèle
+ * @param bdcSize           hauteur (blocs) d'un modèle BlockDisplayCreator montré par une scène, sans dépasser sa taille réelle
  */
 public record SceneSettings(int visibleRadius, int maxPerSpectator, boolean skipBySneak, double abandonDistance,
                             Set<String> fixedSpotWorlds, double spotRadius, boolean turnCamera, boolean bedrockFallback,
-                            List<String> avoidPlugins, Map<String, String> sounds) {
+                            List<String> avoidPlugins, Map<String, String> sounds, String bdcKey, double bdcSize) {
 
     public static SceneSettings defaults() {
         return new SceneSettings(24, 2, true, 20, Set.of(), 24, true, true,
-            List.of("FancyHolograms", "DecentHolograms", "FancyNpcs", "BlockDisplayCreator"), Collections.emptyMap());
+            List.of("FancyHolograms", "DecentHolograms", "FancyNpcs", "BlockDisplayCreator"), Collections.emptyMap(),
+            "blockdisplaycreator:custom-block-material", 0.6);
     }
 
     public static SceneSettings load(ConfigurationSection section, Logger logger) {
@@ -61,7 +64,9 @@ public record SceneSettings(int visibleRadius, int maxPerSpectator, boolean skip
             section.getBoolean("tourner-camera", d.turnCamera()),
             section.getBoolean("repli-bedrock", d.bedrockFallback()),
             section.isList("eviter-plugins") ? List.copyOf(section.getStringList("eviter-plugins")) : d.avoidPlugins(),
-            Collections.unmodifiableMap(sounds));
+            Collections.unmodifiableMap(sounds),
+            section.getString("modeles-bdc.cle", d.bdcKey()),
+            Math.max(0.2, Math.min(1.5, section.getDouble("modeles-bdc.hauteur", d.bdcSize()))));
     }
 
     /** Son configuré pour une clé, ou le son par défaut de la scène. "" coupe le son. */
