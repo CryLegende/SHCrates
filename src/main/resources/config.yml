@@ -2,7 +2,7 @@
 #                  SHCrates - Configuration Principale                     #
 # ======================================================================== #
 #
-# Plugin : caisses à récompenses avec clés physiques ou virtuelles, aperçu
+# Plugin : caisses à récompenses avec clés (mises de côté quand l'inventaire est plein), aperçu
 # des lots, ouverture multiple, paliers de rareté, jauge de garantie, première
 # clé garantie et lots en rotation mensuelle.
 #
@@ -10,10 +10,10 @@
 # Pour la configuration des caisses individuelles, voir le dossier 'crates/'.
 # Pour les messages, voir 'messages.yml'.
 #
-# Avec SHNetwork (plusieurs serveurs de jeu), les clés virtuelles sont dans une base partagée (section 'reseau'
+# Avec SHNetwork (plusieurs serveurs de jeu), les clés mises de côté sont dans une base partagée (section 'reseau'
 # en bas du fichier). Les blocs de caisse (locations.yml) restent propres à chaque serveur : ils vivent dans les
 # mondes du serveur où ils ont été posés, qui n'existent pas forcément sur les autres, donc les caisses physiques
-# ne se trouvent que là. Les clés physiques sont des objets et suivent le joueur.
+# ne se trouvent que là. Les clés sont des objets et suivent le joueur.
 #
 # Commandes : /crate (joueurs) et /shcrates (administration, alias /shcr). Chacune accepte toutes les sous-commandes,
 # sous réserve des permissions ; sans argument, une ligne d'usage ne liste que celles que l'expéditeur peut utiliser.
@@ -24,20 +24,22 @@
 #   /crate keys [joueur]                                          Affiche les clés d'un joueur.
 #   /crate stats [joueur]                                         Clés ouvertes, meilleur palier, jauge et collection par caisse.
 #   /crate list                                                   Liste les caisses.
-#   /shcrates givekey <joueur> <caisse> <nombre> [physical|virtual]  Donne des clés à un joueur. Chaque don est noté dans
+#   /shcrates givekey <joueur> <caisse> <nombre>                     Donne des clés à un joueur ; ce qui ne tient pas dans
+#                                                                    l'inventaire est mis de côté et arrive dès qu'une place se
+#                                                                    libère. Chaque don est noté dans
 #                                                                    SHLogs (fichier cles) ; la console ne reçoit pas de
 #                                                                    compte rendu, seulement les erreurs.
 #   /shcrates forceopen <joueur> <caisse> [nombre]                   Ouvre la caisse au joueur sans clé, avec son animation
 #                                                                    (récompense d'un boss, d'un événement...) ; plusieurs
 #                                                                    ouvertures se jouent l'une après l'autre.
-#   /shcrates takekey <joueur> <caisse> <nombre> [physical|virtual]  Retire des clés à un joueur.
-#   /shcrates giveall <caisse> <nombre> [physical|virtual]           Donne des clés à tous les joueurs en ligne.
+#   /shcrates takekey <joueur> <caisse> <nombre> [cote]              Retire des clés de l'inventaire, ou mises de côté avec cote.
+#   /shcrates giveall <caisse> <nombre>                              Donne des clés à tous les joueurs en ligne.
 #   /shcrates setblock <caisse>                                      Définit le bloc visé comme caisse.
 #   /shcrates removeblock                                            Retire la caisse du bloc visé.
 #   /shcrates info <caisse>                                          Nom, bloc, clé, animation, récompenses et blocs posés.
 #   /shcrates reload                                                 Relit config.yml, messages.yml, crates/ et locations.yml. Un
 #                                                                    fichier illisible ou une caisse inutilisable annule tout.
-#   /shcrates import                                                 Avec SHNetwork : copie les clés virtuelles de playerdata/ dans la base.
+#   /shcrates import                                                 Avec SHNetwork : copie les clés mises de côté de playerdata/ dans la base.
 #   /shcrates scene add [échelle] | remove | list                    Emplacements des scènes d'ouverture (scenes.yml), à la position du joueur.
 #   /shcrates scene test <caisse> [lot]                              Joue la scène d'une caisse sans clé et sans rien donner.
 #
@@ -140,7 +142,7 @@ storage:
   # des blocs de caisse physiques.
   crate_locations_file: "locations.yml"
 
-  # Type de stockage pour les clés virtuelles des joueurs (un serveur seul ; avec SHNetwork, voir 'reseau').
+  # Type de stockage pour les clés mises de côté des joueurs (un serveur seul ; avec SHNetwork, voir 'reseau').
   # Actuellement, seul "YAML" est implémenté et pleinement supporté.
   # Options futures potentielles (non implémentées) : SQLITE, MYSQL
   virtual_keys_storage_type: "YAML" # Ne pas changer sauf si d'autres types sont ajoutés.
@@ -171,6 +173,14 @@ ouverture_multiple:
   max: 200
   # Clés ouvertes par tick : plus haut, l'ouverture est plus rapide mais pèse davantage sur un seul tick
   par_tick: 20
+
+# Clés mises de côté : une clé donnée quand l'inventaire est plein attend, puis arrive toute seule dans l'inventaire
+# dès qu'une place se libère. Le joueur est prévenu les deux fois (messages key_set_aside et key_pending_delivered).
+cles-de-cote:
+  # Ticks entre la connexion et la première livraison (20 ticks = 1 seconde)
+  delai-connexion: 60
+  # Ticks entre deux essais pour les joueurs qui ont des clés de côté
+  intervalle: 40
 
 # Conditions nommées : une récompense peut écrire « Condition: <nom> » au lieu de l'expression, la valeur se change
 # alors ici pour tous les lots qui l'utilisent. Les deux côtés passent par PlaceholderAPI ; opérateurs < <= > >= == !=.
@@ -352,7 +362,7 @@ reroll:
       - "&7relance pour cette ouverture."
 
 # --- Mode réseau ---
-# Actif seulement si SHNetwork est installé et 'actif' vaut true : les clés virtuelles sont alors dans la base
+# Actif seulement si SHNetwork est installé et 'actif' vaut true : les clés mises de côté sont alors dans la base
 # partagée (table shcrates_keys : uuid, crate, amount) au lieu de playerdata/. Elles sont lues à la connexion du
 # joueur, une fois que l'autre serveur a fini de le sauvegarder, puis chaque changement est écrit en base sous forme
 # d'écart (+n ou -n). Les commandes givekey, takekey et open visant un joueur d'un autre serveur lui sont transmises.
@@ -368,5 +378,5 @@ reseau:
     utilisateur: minecraft
     mot-de-passe: CHANGE_ME
     # Délai maximal de connexion et de réponse de la base, en millisecondes. Une base qui ne répond pas
-    # empêche d'ouvrir une caisse avec une clé virtuelle tant qu'elle ne répond pas, sans rien faire perdre.
+    # empêche d'ouvrir une caisse avec une clé mise de côté tant qu'elle ne répond pas, sans rien faire perdre.
     delai-ms: 3000

@@ -19,6 +19,7 @@ import org.Cry_Legende.sHCrates.network.NetworkKeys;
 import org.Cry_Legende.sHCrates.network.NetworkLink;
 import org.Cry_Legende.sHCrates.network.ShNetworkLink;
 import org.Cry_Legende.sHCrates.placeholders.SHCratesExpansion;
+import org.Cry_Legende.sHCrates.storage.PendingKeys;
 import org.Cry_Legende.sHCrates.storage.PlayerDataManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
@@ -40,10 +41,11 @@ public final class SHCrates extends JavaPlugin {
     private GUIManager guiManager;
     private AnimationManager animationManager;
     private PlayerDataManager playerDataManager;
+    private PendingKeys pendingKeys;
     // Scènes d'ouverture jouées dans le monde (Box Légendaire, Box Cosmétique) et dialogues de fin
     private SceneManager sceneManager;
     private RewardDialogs rewardDialogs;
-    // Non nul seulement avec SHNetwork : clés virtuelles dans la base partagée
+    // Non nul seulement avec SHNetwork : clés mises de côté dans la base partagée
     private NetworkKeys network;
 
     private boolean placeholderApiHooked = false;
@@ -64,6 +66,7 @@ public final class SHCrates extends JavaPlugin {
 
         // 2. Initialisation des managers principaux
         this.playerDataManager = new PlayerDataManager(this);
+        this.pendingKeys = new PendingKeys(this);
         this.crateManager = new CrateManager(this);
         this.guiManager = new GUIManager(this);
         this.animationManager = new AnimationManager(this);
@@ -73,7 +76,7 @@ public final class SHCrates extends JavaPlugin {
         // Charger les données des crates (y compris les emplacements physiques et les types de crates)
         this.crateManager.loadCrates(); // Cela va charger les .yml de crates/ et les emplacements
         enableNetwork();
-        this.playerDataManager.loadAllPlayerData(); // Charger les données des joueurs (clés virtuelles)
+        this.playerDataManager.loadAllPlayerData(); // Charger les données des joueurs (clés mises de côté)
 
         // 3. Enregistrement des commandes
         registerCommands();
@@ -81,6 +84,7 @@ public final class SHCrates extends JavaPlugin {
         // 4. Enregistrement des listeners
         registerListeners();
         sceneManager.start();
+        pendingKeys.start();
 
         // 5. Hook avec PlaceholderAPI
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -99,6 +103,9 @@ public final class SHCrates extends JavaPlugin {
     public void onDisable() {
         // Solder les ouvertures en cours AVANT toute sauvegarde : le plugin étant déjà désactivé,
         // aucune tâche ne peut plus être planifiée, les récompenses sont donc données tout de suite.
+        if (pendingKeys != null) {
+            pendingKeys.stop();
+        }
         if (animationManager != null) {
             animationManager.finishAllAnimations();
         }
@@ -159,10 +166,10 @@ public final class SHCrates extends JavaPlugin {
             net.start();
             playerDataManager.setNetwork(net);
             network = net;
-            getLogger().info("SHNetwork détecté : les clés virtuelles sont dans la base partagée.");
+            getLogger().info("SHNetwork détecté : les clés mises de côté sont dans la base partagée.");
         } catch (Exception | LinkageError e) {
             if (db != null) db.close();
-            getLogger().log(Level.SEVERE, "SHNetwork présent mais inutilisable, clés virtuelles locales à ce serveur : " + e);
+            getLogger().log(Level.SEVERE, "SHNetwork présent mais inutilisable, clés mises de côté locales à ce serveur : " + e);
         }
     }
 
@@ -188,6 +195,7 @@ public final class SHCrates extends JavaPlugin {
         pm.registerEvents(new BlockBreakListener(this), this);
         pm.registerEvents(new PlayerQuitListener(this), this);
         pm.registerEvents(new WorldLoadListener(this), this);
+        pm.registerEvents(pendingKeys, this);
     }
 
     public static SHCrates getInstance() {
@@ -224,6 +232,10 @@ public final class SHCrates extends JavaPlugin {
 
     public RewardDialogs getRewardDialogs() {
         return rewardDialogs;
+    }
+
+    public PendingKeys getPendingKeys() {
+        return pendingKeys;
     }
 
     public PlayerDataManager getPlayerDataManager() {

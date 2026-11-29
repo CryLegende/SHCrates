@@ -7,6 +7,8 @@ import org.Cry_Legende.sHCrates.config.MessageManager;
 import org.Cry_Legende.sHCrates.crates.config.AnimationConfig;
 import org.Cry_Legende.sHCrates.scenes.ParticleSpec;
 import org.Cry_Legende.sHCrates.crates.config.PreviewGUIConfig;
+import org.Cry_Legende.sHCrates.storage.PlayerDataManager;
+import org.Cry_Legende.sHCrates.utils.ActionLog;
 import org.Cry_Legende.sHCrates.utils.ChatUtils;
 import org.Cry_Legende.sHCrates.utils.ItemBuilder;
 import org.bukkit.*;
@@ -118,7 +120,7 @@ public class CrateManager {
         }
         loadCrateLocations();
         plugin.getLogger().info(loadedCrates.size() + " caisse(s) chargée(s) : " + String.join(", ", loadedCrates.keySet()) + ".");
-        // Deux caisses au même InternalID partagent leurs clés (physiques et virtuelles) : l'une ouvre l'autre
+        // Deux caisses au même InternalID partagent leurs clés (inventaire et mises de côté) : l'une ouvre l'autre
         Map<String, String> parId = new HashMap<>();
         for (Crate c : loadedCrates.values()) {
             String autre = parId.putIfAbsent(c.getInternalID(), c.getId());
@@ -664,53 +666,144 @@ public class CrateManager {
         return removedCount;
     }
 
-    private boolean canInventoryHoldItems(PlayerInventory playerInventory, ItemStack itemsToAdd) {
-        int amountToAdd = itemsToAdd.getAmount();
-        for (ItemStack item : playerInventory.getStorageContents()) {
-            if (amountToAdd <= 0) break;
-            if (item != null && item.isSimilar(itemsToAdd)) {
-                int canTake = Math.min(amountToAdd, item.getMaxStackSize() - item.getAmount());
-                amountToAdd -= canTake;
-            }
-        }
-        if (amountToAdd <= 0) return true;
-        for (ItemStack item : playerInventory.getStorageContents()) {
-            if (amountToAdd <= 0) break;
+    /** Nombre de clés {@code key} que l'inventaire (hors armure et seconde main) peut encore recevoir. */
+    private int roomFor(PlayerInventory inventory, ItemStack key) {
+        int room = 0;
+        for (ItemStack item : inventory.getStorageContents()) {
             if (item == null || item.getType() == Material.AIR) {
-                amountToAdd -= Math.min(amountToAdd, itemsToAdd.getMaxStackSize());
+                room += key.getMaxStackSize();
+            } else if (item.isSimilar(key)) {
+                room += Math.max(0, item.getMaxStackSize() - item.getAmount());
             }
         }
-        return amountToAdd <= 0;
+        return room;
     }
 
-    public void giveKey(Player player, String crateId, int amount, boolean physical) {
+    /** Met {@code amount} clés dans l'inventaire ; rend le nombre qui n'a pas tenu. */
+    private int addKeys(Player player, ItemStack key, int amount) {
+        if (amount <= 0) return 0;
+        ItemStack stack = key.clone();
+        stack.setAmount(amount);
+        int left = 0;
+        for (ItemStack rest : player.getInventory().addItem(stack).values()) {
+            left += rest.getAmount();
+        }
+        player.updateInventory();
+        return left;
+    }
+
+    /** Caisse dont la clé porte cet identifiant interne, ou null. */
+    public Crate getCrateByInternalId(String internalId) {
+        for (Crate crate : loadedCrates.values()) {
+            if (crate.getInternalID() != null && crate.getInternalID().equalsIgnoreCase(internalId)) {
+                return crate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Donne des clés. Ce qui tient va dans l'inventaire ; le reste est mis de côté et arrive tout seul dès qu'une
+     * place se libère (voir {@link org.Cry_Legende.sHCrates.storage.PendingKeys}).
+     *
+     * @return le nombre de clés mises de côté, ou -1 si la caisse ou sa clé n'existe pas
+     */
+    public int giveKey(Player player, String crateId, int amount) {
         Optional<Crate> crateOpt = getCrate(crateId);
         if (crateOpt.isEmpty()) {
             messageManager.sendMessage(player, "crate_not_exist", MessageManager.ph("%crate_name%", crateId));
-            return;
+            return -1;
         }
         Crate crate = crateOpt.get();
-
-        if (physical) {
-            ItemStack keyItem = createPhysicalKeyItem(crate);
-            if (keyItem == null) {
-                messageManager.sendMessage(player, "error_occurred", MessageManager.ph("%details%", "Crate key is invalid."));
-                return;
-            }
-            keyItem.setAmount(amount);
-            if (!canInventoryHoldItems(player.getInventory(), keyItem)) {
-                plugin.getPlayerDataManager().addVirtualKeys(player.getUniqueId(), crate.getInternalID(), amount);
-                messageManager.sendMessage(player, "key_received_virtual_inventory_full", MessageManager.ph("%amount%", String.valueOf(amount), "%crate_name%", crate.getDisplayName()));
-            } else {
-                player.getInventory().addItem(keyItem);
-                messageManager.sendMessage(player, "key_received_physical", MessageManager.ph("%amount%", String.valueOf(amount), "%crate_name%", crate.getDisplayName()));
-            }
-            player.updateInventory();
-        } else {
-            plugin.getPlayerDataManager().addVirtualKeys(player.getUniqueId(), crate.getInternalID(), amount);
-            messageManager.sendMessage(player, "key_received_virtual", MessageManager.ph("%amount%", String.valueOf(amount), "%crate_name%", crate.getDisplayName()));
+        ItemStack keyItem = createPhysicalKeyItem(crate);
+        if (keyItem == null) {
+            messageManager.sendMessage(player, "error_occurred", MessageManager.ph("%details%", "Crate key is invalid."));
+            return -1;
+        }
+        int fits = Math.min(amount, roomFor(player.getInventory(), keyItem));
+        int aside = amount - fits + addKeys(player, keyItem, fits);
+        if (aside < amount) {
+            messageManager.sendMessage(player, "key_received_physical", MessageManager.ph("%amount%", String.valueOf(amount - aside), "%crate_name%", crate.getDisplayName()));
+        }
+        if (aside > 0) {
+            keepAside(player, crate, aside);
         }
         announceReception(player, crate, amount);
+        if (aside > 0) {
+            sendKeysMessage(player, crate, "key_set_aside", aside);
+        }
+        return aside;
+    }
+
+    /** Rend la clé d'une ouverture qui n'a pas pu se faire : dans l'inventaire, sinon mise de côté. */
+    public void returnKey(Player player, Crate crate) {
+        ItemStack keyItem = createPhysicalKeyItem(crate);
+        int aside = keyItem == null ? 1 : 1 - Math.min(1, roomFor(player.getInventory(), keyItem));
+        if (aside == 0) {
+            aside = addKeys(player, keyItem, 1);
+        }
+        if (aside == 0) {
+            sendKeysMessage(player, crate, "key_refunded", 1);
+            return;
+        }
+        keepAside(player, crate, aside);
+        sendKeysMessage(player, crate, "key_set_aside", aside);
+    }
+
+    /**
+     * Message sur des clés : {@code key} pour une seule, {@code key + "_plural"} au-delà. %amount%, %cles% (« 2 Clés
+     * Ordinaires »), %cle_nom% (« Clé Ordinaire » ou « Clés Ordinaires »), %crate_name%.
+     */
+    private void sendKeysMessage(Player player, Crate crate, String key, int amount) {
+        messageManager.sendMessage(player, amount > 1 ? key + "_plural" : key, MessageManager.ph(
+            "%amount%", String.valueOf(amount),
+            "%cles%", crate.keyCount(amount),
+            "%cle_nom%", crate.keyName(amount),
+            "%crate_name%", crate.getDisplayName()));
+    }
+
+    private void keepAside(Player player, Crate crate, int amount) {
+        plugin.getPlayerDataManager().addVirtualKeys(player.getUniqueId(), crate.getInternalID(), amount);
+        plugin.getPendingKeys().watch(player.getUniqueId());
+        ActionLog.write(plugin, "cles", player.getName() + " : " + amount + " clé(s) "
+            + ChatColor.stripColor(crate.getDisplayName()) + " mise(s) de côté (inventaire plein)");
+    }
+
+    /**
+     * Met dans l'inventaire les clés mises de côté qui y tiennent, un message par caisse.
+     *
+     * @return vrai s'il reste des clés de côté pour une caisse qui existe
+     */
+    public boolean deliverPendingKeys(Player player) {
+        UUID uuid = player.getUniqueId();
+        PlayerDataManager data = plugin.getPlayerDataManager();
+        Map<String, Integer> pending = data.getAllVirtualKeysForPlayer(uuid);
+        boolean left = false;
+        for (Map.Entry<String, Integer> entry : pending.entrySet()) {
+            Crate crate = getCrateByInternalId(entry.getKey());
+            ItemStack keyItem = crate == null ? null : createPhysicalKeyItem(crate);
+            if (keyItem == null) {
+                continue; // caisse retirée : ses clés restent de côté
+            }
+            int wanted = Math.min(entry.getValue(), roomFor(player.getInventory(), keyItem));
+            if (wanted > 0) {
+                int taken = data.takeVirtualKeys(uuid, crate.getInternalID(), wanted);
+                int back = addKeys(player, keyItem, taken);
+                if (back > 0) {
+                    data.addVirtualKeys(uuid, crate.getInternalID(), back);
+                }
+                int delivered = taken - back;
+                if (delivered > 0) {
+                    sendKeysMessage(player, crate, "key_pending_delivered", delivered);
+                    ActionLog.write(plugin, "cles", player.getName() + " : " + delivered + " clé(s) "
+                        + ChatColor.stripColor(crate.getDisplayName()) + " mise(s) de côté livrée(s) dans l'inventaire");
+                }
+            }
+            if (data.getVirtualKeys(uuid, crate.getInternalID()) > 0) {
+                left = true;
+            }
+        }
+        return left;
     }
 
     /**

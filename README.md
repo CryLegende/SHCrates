@@ -4,7 +4,7 @@
 
 # SHCrates
 
-*Caisses à récompenses avec clés physiques ou virtuelles, aperçu des lots, ouverture multiple, paliers de rareté, jauge de garantie et lots du mois.*
+*Caisses à récompenses avec clés, aperçu des lots, ouverture multiple, paliers de rareté, jauge de garantie et lots du mois.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Caisses à récompenses avec clés physiques ou virtuelles, aperçu des lots et ouverture multiple.
+Caisses à récompenses avec clés, aperçu des lots et ouverture multiple.
 
 Utilisé sur : **Opale**.
 
@@ -26,16 +26,17 @@ Utilisé sur : **Opale**.
 - **Première clé** (`PremiereOuverture:`) : la toute première clé d'un joueur tire parmi les lots du palier donné ou mieux.
 - **Lots du mois** (`Rotation:`) : un seul des lots listés est gagnable chaque mois, à tour de rôle.
 - **Conditions** (`Condition:` d'une récompense) : lot gagnable et visible seulement si la comparaison PlaceholderAPI est vraie. Les commandes des récompenses passent aussi par PlaceholderAPI.
-- **Ouverture multiple** : `/crate openall` et Shift+clic droit sur le bloc d'une QuickCrate ouvrent toutes les clés (virtuelles puis physiques), avec un récapitulatif du plus courant au plus rare, un seul son et le dévoilement du meilleur lot. Refusée sur une caisse qui a `OuvertureMultiple: false`. S'arrête quand l'inventaire est plein.
+- **Ouverture multiple** : `/crate openall` et Shift+clic droit sur le bloc d'une QuickCrate ouvrent toutes les clés (mises de côté puis celles de l'inventaire), avec un récapitulatif du plus courant au plus rare, un seul son et le dévoilement du meilleur lot. Refusée sur une caisse qui a `OuvertureMultiple: false`. S'arrête quand l'inventaire est plein.
 - **Ouverture sans clé** : `/shcrates forceopen <joueur> <caisse> [nombre]` ouvre la caisse au joueur avec son animation, sans clé (récompense d'un boss, d'un événement, d'un lot d'enchère...). Plusieurs ouvertures se jouent l'une après l'autre : la suivante commence quand la scène est finie ou que le menu de l'animation est fermé. Si le joueur se déconnecte, les ouvertures en attente lui sont données tout de suite.
 - **Relance par caisse** : `Relance: false` retire la relance d'une caisse, même aux joueurs qui ont `shcrates.reroll.*`.
 - **Message de gain par caisse** : `MessageGain` remplace le message `crate_opened` pour cette caisse (`%crate_display_name%`, `%reward_display_name%`, `%tier%`, `%player_name%`), par exemple pour une caisse ouverte par un voucher ou un boss, qui n'est pas « une box ».
 - **Ouverture sur le bloc** (`Bloc:` d'une caisse) : `Commandes` lancées par la console quand la caisse est ouverte sur son bloc (`%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%crate%`, PlaceholderAPI), par exemple `bdc animation play %player% ouverture %x% %y% %z% %world%` pour animer un coffre BlockDisplayCreator posé sur le bloc, et `DelaiMenu` ticks d'attente avant l'animation de la caisse pour le voir s'ouvrir. Une QuickCrate peut faire sortir son lot du coffre (`DelaiApparition`, `HauteurDepart`, `DureeMontee`).
 - **Plusieurs tirages par ouverture** (`Tirages: 7`) : une ouverture tire autant de lots, montrés tous ensemble par une seule scène (`PINATA`), chacun donné avec le `MessageGain` de la caisse quand il rejoint le joueur. Un lot `Vide: true` est un tirage perdant : ni montré, ni annoncé (ses commandes éventuelles passent). Sans place pour la scène, ou pour un joueur Bedrock, tous les lots sont donnés tout de suite. Une déconnexion pendant la scène donne ceux qui restent.
+- **Clés** : une clé est toujours un objet. La clé en main sert d'abord, puis n'importe quelle clé de l'inventaire, au bloc comme avec `/crate open` (menu /box). Une clé donnée quand l'inventaire est plein est **mise de côté** et arrive toute seule dès qu'une place se libère (essai à la connexion puis toutes les `cles-de-cote.intervalle` ticks, messages `key_set_aside` et `key_pending_delivered`) ; une clé rendue après une ouverture impossible suit le même chemin. Les anciennes clés virtuelles sont rangées au même endroit : elles deviennent de vraies clés à la connexion suivante du joueur. Le 5e mot `physical` / `virtual` de `givekey` et `giveall` est encore accepté, sans effet.
 - **Réception de clés** (`AnnonceReception: true`) : message, son et état de la jauge quand le joueur reçoit des clés de la caisse.
 - Une animation en GUI donne le lot dès la fin du défilement quand le joueur ne peut pas le relancer ; avec une relance possible, il est donné à la fermeture, une fois le choix fait.
 
-Les compteurs (jauge, clés ouvertes, première clé, meilleur palier) sont rangés avec les clés virtuelles du joueur : section `progression` de `playerdata/<uuid>.yml`, ou lignes `#<compteur>` de la table `shcrates_keys` en mode réseau.
+Les compteurs (jauge, clés ouvertes, première clé, meilleur palier) sont rangés avec les clés mises de côté du joueur : section `progression` de `playerdata/<uuid>.yml`, ou lignes `#<compteur>` de la table `shcrates_keys` en mode réseau.
 
 ## Scènes d'ouverture
 
@@ -73,7 +74,7 @@ Réglages dans la section `scenes` de `config.yml` (visibilité, accroupi, dista
 
 ## Mode réseau
 
-Avec **SHNetwork** installé (et `reseau.actif: true`, valeur par défaut), plusieurs serveurs de jeu partagent les clés virtuelles :
+Avec **SHNetwork** installé (et `reseau.actif: true`, valeur par défaut), plusieurs serveurs de jeu partagent les clés mises de côté :
 
 - elles sont en MariaDB (table `shcrates_keys` : `uuid`, `crate`, `amount`) au lieu de `playerdata/<uuid>.yml` ;
 - à la connexion, une fois que l'autre serveur a fini de sauvegarder le joueur, ses clés sont lues en base et gardées en mémoire ;
@@ -102,15 +103,15 @@ Chaque récompense gagnée est écrite dans SHLogs, avec un fichier par caisse (
 | `/crate keys [joueur]` | `/shcrates keys` | Affiche les clés d'un joueur. | `shcrates.keys` ; autre joueur : `shcrates.admin.keysothers` |
 | `/crate stats [joueur]` | `/shcrates stats` | Clés ouvertes, meilleur palier, jauge et collection par caisse. | `shcrates.use` ; autre joueur : `shcrates.admin.statsothers` |
 | `/crate list` | `/shcrates list` | Liste les caisses. | `shcrates.list` |
-| `/shcrates givekey <joueur> <caisse> <nombre> [physical\|virtual]` | `/shcr` | Donne des clés. | `shcrates.admin.givekey` |
+| `/shcrates givekey <joueur> <caisse> <nombre>` | `/shcr` | Donne des clés (le surplus est mis de côté si l'inventaire est plein). | `shcrates.admin.givekey` |
 | `/shcrates forceopen <joueur> <caisse> [nombre]` | `/shcr` | Ouvre la caisse au joueur sans clé, avec son animation ; plusieurs ouvertures l'une après l'autre. | `shcrates.admin.forceopen` |
-| `/shcrates takekey <joueur> <caisse> <nombre> [physical\|virtual]` | `/shcr` | Retire des clés. | `shcrates.admin.takekey` |
-| `/shcrates giveall <caisse> <nombre> [physical\|virtual]` | `/shcr` | Donne des clés à tous les joueurs en ligne. | `shcrates.admin.giveall` |
+| `/shcrates takekey <joueur> <caisse> <nombre> [cote]` | `/shcr` | Retire des clés de l'inventaire, ou mises de côté avec `cote`. | `shcrates.admin.takekey` |
+| `/shcrates giveall <caisse> <nombre>` | `/shcr` | Donne des clés à tous les joueurs en ligne. | `shcrates.admin.giveall` |
 | `/shcrates setblock <caisse>` | `/shcr` | Définit le bloc visé comme caisse. | `shcrates.admin.setblock` |
 | `/shcrates removeblock` | `/shcr` | Retire la caisse du bloc visé. | `shcrates.admin.removeblock` |
 | `/shcrates info <caisse>` | `/shcr` | Nom, bloc, clé, animation, récompenses et blocs posés. | `shcrates.admin.info` |
 | `/shcrates reload` | `/shcr` | Relit `config.yml`, `messages.yml`, `crates/` et `locations.yml`. Un fichier illisible ou une caisse inutilisable annule tout. | `shcrates.admin.reload` |
-| `/shcrates import` | `/shcr` | Mode réseau : copie les clés virtuelles de `playerdata/` dans la base. | `shcrates.admin.import` |
+| `/shcrates import` | `/shcr` | Mode réseau : copie les clés mises de côté de `playerdata/` dans la base. | `shcrates.admin.import` |
 | `/shcrates scene add [échelle]` | `/shcr` | Pose un emplacement de scène à la position du joueur (au sol). | `shcrates.admin.scene` |
 | `/shcrates scene remove` | `/shcr` | Retire l'emplacement le plus proche (3 blocs). | `shcrates.admin.scene` |
 | `/shcrates scene list` | `/shcr` | Emplacements du monde du joueur. | `shcrates.admin.scene` |
@@ -139,8 +140,8 @@ Les sous-commandes d'administration marchent depuis la console ; `setblock` et `
 
 | Placeholder | Valeur |
 |---|---|
-| `%shcrates_virtual_<caisse>%` / `%shcrates_physical_<caisse>%` | Clés virtuelles / physiques du joueur. |
-| `%shcrates_virtual_total%` / `%shcrates_physical_total%` | Total de clés virtuelles / physiques. |
+| `%shcrates_virtual_<caisse>%` / `%shcrates_physical_<caisse>%` | Clés mises de côté / dans l'inventaire du joueur. |
+| `%shcrates_virtual_total%` / `%shcrates_physical_total%` | Total de clés mises de côté / dans l'inventaire. |
 | `%shcrates_jauge_<caisse>%` / `%shcrates_jauge_seuil_<caisse>%` / `%shcrates_jauge_reste_<caisse>%` | Jauge du joueur, seuil, clés restantes avant la garantie. |
 | `%shcrates_jauge_barre_<caisse>%` | Barre de 20 segments. |
 | `%shcrates_ouvertures_<caisse>%` | Clés ouvertes par le joueur. |

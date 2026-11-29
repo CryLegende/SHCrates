@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class CrateCommand implements CommandExecutor, TabCompleter {
@@ -40,6 +41,11 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
     private final PlayerDataManager playerDataManager;
     private final GUIManager guiManager;
     private final MessageManager messageManager;
+
+    // 5e mot de givekey / giveall : ancien choix du type de clé, sans effet (toujours de vraies clés)
+    private static final Set<String> GIVE_MODES = Set.of("physical", "p", "virtual", "v");
+    // 5e mot de takekey pour les clés mises de côté
+    private static final Set<String> PENDING_MODES = Set.of("cote", "virtual", "v");
 
     // /crate : fonctions joueur ; /shcrates : administration. Chaque nom accepte toutes les sous-commandes, sous réserve des droits.
     private static final List<String> PLAYER_SUBCOMMANDS = List.of("preview", "open", "openall", "keys", "stats", "list");
@@ -343,7 +349,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             crateManager.getAllCrates().stream()
                 .filter(c -> c.getInternalID().equals(crateInternalId))
                 .findFirst()
-                .ifPresent(crate -> keyLines.add(messageManager.getRawPrefixedMessage("player_keys_virtual_format", MessageManager.ph(
+                .ifPresent(crate -> keyLines.add(messageManager.getRawPrefixedMessage("player_keys_pending_format", MessageManager.ph(
                     "%crate_name%", crate.getDisplayName(),
                     "%amount%", String.valueOf(amount)
                 ))));
@@ -443,28 +449,32 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             messageManager.sendMessage(sender, "invalid_amount", MessageManager.ph("%amount%", args[3]));
             return;
         }
-        boolean physical = true;
-        if (args.length >= 5) {
-            if (args[4].equalsIgnoreCase("virtual") || args[4].equalsIgnoreCase("v")) {
-                physical = false;
-            } else if (!args[4].equalsIgnoreCase("physical") && !args[4].equalsIgnoreCase("p")) {
-                messageManager.sendMessage(sender, "invalid_key_type", MessageManager.ph("%type%", args[4]));
-                return;
-            }
+        // Les clés sont toujours de vraies clés ; « physical » ou « virtual » en 5e mot reste accepté (anciens appels)
+        if (args.length >= 5 && !GIVE_MODES.contains(args[4].toLowerCase())) {
+            messageManager.sendMessage(sender, "invalid_key_type", MessageManager.ph("%type%", args[4]));
+            return;
         }
-        crateManager.giveKey(targetPlayer, crate.getId(), amount, physical);
-        ActionLog.write(plugin, "cles", targetPlayer.getName() + " : +" + amount + " clé(s) " + (physical ? "physique(s) " : "virtuelle(s) ")
+        int aside = crateManager.giveKey(targetPlayer, crate.getId(), amount);
+        if (aside < 0) {
+            return;
+        }
+        ActionLog.write(plugin, "cles", targetPlayer.getName() + " : +" + amount + " clé(s) "
             + org.bukkit.ChatColor.stripColor(crate.getDisplayName()) + " (par " + sender.getName() + ")");
         // La console (votes, site, menus, quêtes) en donne des centaines par jour : la trace est dans SHLogs (cles)
         if (sender instanceof org.bukkit.command.ConsoleCommandSender || sender instanceof org.bukkit.command.RemoteConsoleCommandSender) {
             return;
         }
-        String messageKey = physical ? "key_given_physical_sender" : "key_given_virtual_sender";
-        messageManager.sendMessage(sender, messageKey, MessageManager.ph(
+        messageManager.sendMessage(sender, "key_given_sender", MessageManager.ph(
             "%amount%", String.valueOf(amount),
             "%crate_name%", crate.getDisplayName(),
             "%target_player%", targetPlayer.getName()
         ));
+        if (aside > 0) {
+            messageManager.sendMessage(sender, "key_given_aside_sender", MessageManager.ph(
+                "%amount%", String.valueOf(aside),
+                "%target_player%", targetPlayer.getName()
+            ));
+        }
     }
 
     private void handleTakeKeyCommand(CommandSender sender, String[] args) {
@@ -501,9 +511,10 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
+        // Clés de l'inventaire, ou « cote » pour les clés mises de côté (« virtual » accepté, ancien nom)
         boolean physical = true;
         if (args.length >= 5) {
-            if (args[4].equalsIgnoreCase("virtual") || args[4].equalsIgnoreCase("v")) {
+            if (PENDING_MODES.contains(args[4].toLowerCase())) {
                 physical = false;
             } else if (!args[4].equalsIgnoreCase("physical") && !args[4].equalsIgnoreCase("p")) {
                 messageManager.sendMessage(sender, "invalid_key_type", MessageManager.ph("%type%", args[4]));
@@ -516,7 +527,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             actualAmountTaken = crateManager.takePhysicalKeys(targetPlayer, crate, amountToRemove);
         } else {
             if (!playerDataManager.isReady(targetPlayer.getUniqueId())) {
-                // Mode réseau : les clés virtuelles du joueur ne sont pas encore lues en base
+                // Mode réseau : les clés mises de côté du joueur ne sont pas encore lues en base
                 messageManager.sendMessage(sender, "network_loading_other", MessageManager.ph("%player%", targetPlayer.getName()));
                 return;
             }
@@ -524,13 +535,13 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
         }
 
         if (actualAmountTaken > 0) {
-            String msgKeySender = physical ? "key_taken_physical_sender" : "key_taken_virtual_sender";
+            String msgKeySender = physical ? "key_taken_physical_sender" : "key_taken_pending_sender";
             messageManager.sendMessage(sender, msgKeySender, MessageManager.ph(
                 "%amount%", String.valueOf(actualAmountTaken),
                 "%crate_name%", crate.getDisplayName(),
                 "%target_player%", targetPlayer.getName()
             ));
-            String msgKeyTarget = physical ? "key_taken_physical_target" : "key_taken_virtual_target";
+            String msgKeyTarget = physical ? "key_taken_physical_target" : "key_taken_pending_target";
             messageManager.sendMessage(targetPlayer, msgKeyTarget, MessageManager.ph(
                 "%amount%", String.valueOf(actualAmountTaken),
                 "%crate_name%", crate.getDisplayName()
@@ -539,7 +550,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             messageManager.sendMessage(sender, "not_enough_keys_to_take", MessageManager.ph(
                 "%player%", targetPlayer.getName(),
                 "%crate_name%", crate.getDisplayName(),
-                "%key_type%", physical ? "physique(s)" : "virtuelle(s)"
+                "%key_type%", physical ? "dans l'inventaire" : "mise(s) de côté"
             ));
         }
     }
@@ -568,28 +579,23 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             messageManager.sendMessage(sender, "invalid_amount", MessageManager.ph("%amount%", args[2]));
             return;
         }
-        boolean physical = true;
-        if (args.length >= 4) {
-            if (args[3].equalsIgnoreCase("virtual") || args[3].equalsIgnoreCase("v")) {
-                physical = false;
-            } else if (!args[3].equalsIgnoreCase("physical") && !args[3].equalsIgnoreCase("p")) {
-                messageManager.sendMessage(sender, "invalid_key_type", MessageManager.ph("%type%", args[3]));
-                return;
-            }
+        if (args.length >= 4 && !GIVE_MODES.contains(args[3].toLowerCase())) {
+            messageManager.sendMessage(sender, "invalid_key_type", MessageManager.ph("%type%", args[3]));
+            return;
         }
         int playerCount = 0;
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-            crateManager.giveKey(onlinePlayer, crate.getId(), amount, physical);
+            crateManager.giveKey(onlinePlayer, crate.getId(), amount);
             playerCount++;
         }
         // Mode réseau : les joueurs des autres serveurs reçoivent leurs clés eux aussi
         NetworkKeys network = plugin.getNetwork();
         if (network != null) {
-            network.broadcastGiveAll(crate.getId(), amount, physical);
+            network.broadcastGiveAll(crate.getId(), amount);
         }
         messageManager.sendMessage(sender, "keys_given_to_all", MessageManager.ph(
             "%amount%", String.valueOf(amount),
-            "%key_type%", physical ? "physique(s)" : "virtuelle(s)",
+            "%key_type%", "",
             "%crate_name%", crate.getDisplayName(),
             "%player_count%", String.valueOf(playerCount)
         ));
@@ -644,7 +650,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             messageManager.sendMessage(sender, "invalid_amount", MessageManager.ph("%amount%", args[3]));
             return true;
         }
-        if (args.length >= 5 && !List.of("virtual", "v", "physical", "p").contains(args[4].toLowerCase())) {
+        if (args.length >= 5 && !GIVE_MODES.contains(args[4].toLowerCase()) && !PENDING_MODES.contains(args[4].toLowerCase())) {
             messageManager.sendMessage(sender, "invalid_key_type", MessageManager.ph("%type%", args[4]));
             return true;
         }
@@ -858,8 +864,8 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
                         crateManager.getAllCrates().stream().map(Crate::getId).forEach(suggestions::add);
                     } else if (args.length == 4) { // <amount>
                         suggestions.addAll(List.of("1", "5", "10", "32", "64"));
-                    } else if (args.length == 5) { // [physical|virtual] ou [p|v]
-                        suggestions.addAll(List.of("physical", "virtual", "p", "v"));
+                    } else if (args.length == 5 && args[0].equalsIgnoreCase("takekey")) { // [cote]
+                        suggestions.add("cote");
                     }
                     break;
                 case "giveall":
@@ -867,8 +873,6 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
                         crateManager.getAllCrates().stream().map(Crate::getId).forEach(suggestions::add);
                     } else if (args.length == 3) { // <amount>
                         suggestions.addAll(List.of("1", "5", "10"));
-                    } else if (args.length == 4) { // [physical|virtual] ou [p|v]
-                        suggestions.addAll(List.of("physical", "virtual", "p", "v"));
                     }
                     break;
                 case "scene":

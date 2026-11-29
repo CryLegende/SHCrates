@@ -299,13 +299,28 @@ public class Crate {
      * NomClePluriel (repli : nom de l'objet clé) ; la couleur de tête passe devant le « + ».
      */
     public String keyLine(int amount) {
+        return keyText(amount, "+");
+    }
+
+    /** Nombre de clés sans le « + », pour une phrase : « &e2 Clés Ordinaires ». */
+    public String keyCount(int amount) {
+        return keyText(amount, "");
+    }
+
+    /** Nom de la clé, au pluriel au-delà d'une : « &eClé Ordinaire », « &eClés Ordinaires ». */
+    public String keyName(int amount) {
         String name = amount > 1 && keyLineNamePlural != null && !keyLineNamePlural.isBlank() ? keyLineNamePlural : keyLineName;
         if (name == null || name.isBlank()) {
             name = getKeyConfig() != null && getKeyConfig().getName() != null ? getKeyConfig().getName() : getDisplayName();
         }
+        return name;
+    }
+
+    private String keyText(int amount, String sign) {
+        String name = keyName(amount);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^((?:[&§][0-9a-fk-orA-FK-OR])*)(.*)$", java.util.regex.Pattern.DOTALL).matcher(name);
-        if (!m.matches()) return "+" + amount + " " + name;
-        return m.group(1) + "+" + amount + " " + m.group(2);
+        if (!m.matches()) return sign + amount + " " + name;
+        return m.group(1) + sign + amount + " " + m.group(2);
     }
 
     public List<String> getRotation() {

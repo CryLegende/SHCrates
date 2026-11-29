@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /**
- * Mode réseau : les clés virtuelles vivent dans la base partagée au lieu de {@code playerdata/<uuid>.yml}.
+ * Mode réseau : les clés mises de côté vivent dans la base partagée au lieu de {@code playerdata/<uuid>.yml}.
  *
  * <ul>
  *   <li>à la connexion : une fois le départ de l'autre serveur confirmé, ses clés sont lues en base et gardées en
@@ -236,12 +236,11 @@ public final class NetworkKeys implements Listener {
     // ------------------------------------------------------------------ autres serveurs
 
     /** Donne des clés à tous les joueurs de ce serveur, sur demande d'un autre serveur ({@code giveall}). */
-    public void broadcastGiveAll(String crateId, int amount, boolean physical) {
+    public void broadcastGiveAll(String crateId, int amount) {
         JsonObject message = new JsonObject();
         message.addProperty("type", "giveall");
         message.addProperty("crate", crateId);
         message.addProperty("amount", amount);
-        message.addProperty("physical", physical);
         link.publish(CHANNEL, message);
     }
 
@@ -252,9 +251,8 @@ public final class NetworkKeys implements Listener {
             }
             String crate = message.get("crate").getAsString();
             int amount = message.get("amount").getAsInt();
-            boolean physical = message.get("physical").getAsBoolean();
             for (Player online : Bukkit.getOnlinePlayers()) {
-                plugin.getCrateManager().giveKey(online, crate, amount, physical);
+                plugin.getCrateManager().giveKey(online, crate, amount);
             }
         } catch (RuntimeException e) {
             plugin.getLogger().warning("Message de clés illisible : " + e);

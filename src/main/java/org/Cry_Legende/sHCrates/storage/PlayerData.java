@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Clés virtuelles d'un joueur et compteurs de progression (jauge, ouvertures, première clé, meilleur palier).
+ * Clés mises de côté d'un joueur et compteurs de progression (jauge, ouvertures, première clé, meilleur palier).
  * Les compteurs sont rangés dans la même table que les clés, sous un identifiant qui commence par
  * {@link #COUNTER_PREFIX} : en mode réseau, ils suivent donc le joueur d'un serveur à l'autre comme les clés.
  * Les méthodes sont synchronisées : en mode réseau, le fil principal et le fil d'écriture vers la base y accèdent tous les deux.
@@ -16,7 +16,7 @@ public class PlayerData {
     public static final String COUNTER_PREFIX = "#";
 
     private final UUID playerUUID;
-    // Key: Crate InternalID, Value: Amount of virtual keys
+    // Key: Crate InternalID, Value: clés mises de côté
     private final Map<String, Integer> virtualKeys;
     // Faux seulement en mode réseau, tant que les clés de la base ne sont pas chargées
     private volatile boolean ready = true;
@@ -56,7 +56,7 @@ public class PlayerData {
     }
 
     /**
-     * Tries to consume a virtual key for the given crate.
+     * Consomme une clé mise de côté pour cette caisse.
      *
      * @param crateInternalId The internal ID of the crate.
      * @return true if a key was consumed, false otherwise.
@@ -70,7 +70,7 @@ public class PlayerData {
         return false;
     }
 
-    /** Clés virtuelles seulement, sans les compteurs. */
+    /** clés mises de côté seulement, sans les compteurs. */
     public synchronized Map<String, Integer> getAllVirtualKeys() {
         Map<String, Integer> keys = new HashMap<>();
         virtualKeys.forEach((id, amount) -> {

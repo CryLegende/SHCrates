@@ -50,6 +50,8 @@ public class ConfigManager {
     private int autoCloseGUIDelaySeconds;
     private int openAllMax;
     private int openAllPerTick;
+    private int pendingKeysJoinDelayTicks;
+    private int pendingKeysIntervalTicks;
     private String keyReceivedSound;
     private String navigationSound;
     private int gaugeBarSegments;
@@ -123,6 +125,8 @@ public class ConfigManager {
         autoCloseGUIDelaySeconds = config.getInt("auto_close_gui_delay_seconds", 7);
         openAllMax = Math.max(1, config.getInt("ouverture_multiple.max", 200));
         openAllPerTick = Math.max(1, config.getInt("ouverture_multiple.par_tick", 20));
+        pendingKeysJoinDelayTicks = Math.max(1, config.getInt("cles-de-cote.delai-connexion", 60));
+        pendingKeysIntervalTicks = Math.max(1, config.getInt("cles-de-cote.intervalle", 40));
         keyReceivedSound = config.getString("son_cle_recue", "ENTITY_PLAYER_LEVELUP;0.5;1.0");
         navigationSound = config.getString("son_navigation", "ITEM_BOOK_PAGE_TURN;0.8;1.0");
         gaugeBarSegments = Math.max(1, config.getInt("jauge_barre_segments", 20));
@@ -274,6 +278,16 @@ public class ConfigManager {
 
     public Collection<Tier> getTiers() {
         return tiers.values();
+    }
+
+    /** Ticks entre la connexion et la première livraison des clés mises de côté. */
+    public int getPendingKeysJoinDelayTicks() {
+        return pendingKeysJoinDelayTicks;
+    }
+
+    /** Ticks entre deux essais de livraison pour les joueurs qui ont des clés mises de côté. */
+    public int getPendingKeysIntervalTicks() {
+        return pendingKeysIntervalTicks;
     }
 
     /** Nombre maximal de clés ouvertes par une ouverture multiple. */

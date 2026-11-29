@@ -26,7 +26,7 @@ public class PlayerDataManager implements Listener { // Implémente Listener pou
     private final SHCrates plugin;
     private final File playerDataFolder;
     private final Map<UUID, PlayerData> playerDataCache = new ConcurrentHashMap<>();
-    // Mode réseau : les clés virtuelles sont en base au lieu des fichiers. Nul sur un serveur seul.
+    // Mode réseau : les clés mises de côté sont en base au lieu des fichiers. Nul sur un serveur seul.
     private volatile NetworkKeys network;
 
     public PlayerDataManager(SHCrates plugin) {
@@ -43,7 +43,7 @@ public class PlayerDataManager implements Listener { // Implémente Listener pou
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    /** Passe en mode réseau (clés virtuelles en base) ou revient aux fichiers avec null. */
+    /** Passe en mode réseau (clés mises de côté en base) ou revient aux fichiers avec null. */
     public void setNetwork(NetworkKeys network) {
         this.network = network;
     }
@@ -68,7 +68,7 @@ public class PlayerDataManager implements Listener { // Implémente Listener pou
         return playerDataCache.computeIfAbsent(playerUUID, this::loadPlayerDataFromFile);
     }
 
-    /** Faux tant que les clés virtuelles du joueur ne sont pas lues en base (mode réseau seulement). */
+    /** Faux tant que les clés mises de côté du joueur ne sont pas lues en base (mode réseau seulement). */
     public boolean isReady(UUID playerUUID) {
         return getPlayerData(playerUUID).isReady();
     }
@@ -170,7 +170,7 @@ public class PlayerDataManager implements Listener { // Implémente Listener pou
 
     public void loadAllPlayerData() {
         // Typiquement appelé au onEnable. Les données des joueurs en ligne seront chargées par PlayerJoinEvent.
-        // Ceci peut être utile si des opérations hors-ligne doivent être faites, mais pour les clés virtuelles
+        // Ceci peut être utile si des opérations hors-ligne doivent être faites, mais pour les clés mises de côté
         // un chargement à la demande/connexion est généralement suffisant.
         // Pour l'instant, on ne charge que les joueurs en ligne au démarrage.
         for (Player player : Bukkit.getOnlinePlayers()) {

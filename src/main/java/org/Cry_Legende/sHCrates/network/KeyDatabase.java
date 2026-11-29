@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Clés virtuelles en MariaDB, partagées par tous les serveurs. Chargée seulement avec SHNetwork
+ * Clés mises de côté en MariaDB, partagées par tous les serveurs. Chargée seulement avec SHNetwork
  * (HikariCP et le pilote MariaDB viennent de {@code libraries:} dans plugin.yml).
  *
  * <p>Toutes les méthodes bloquent : à appeler hors du fil principal.</p>
@@ -59,7 +59,7 @@ public final class KeyDatabase {
         }
     }
 
-    /** Clés virtuelles du joueur : identifiant de caisse -> nombre (seulement les positifs). */
+    /** clés mises de côté du joueur : identifiant de caisse -> nombre (seulement les positifs). */
     public Map<String, Integer> load(UUID uuid) throws SQLException {
         Map<String, Integer> result = new HashMap<>();
         try (Connection c = pool.getConnection();

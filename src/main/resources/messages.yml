@@ -36,23 +36,20 @@ reload_failure: "&7&l« &c&lSH &8&l» &7Une erreur est survenue lors du recharge
 error_occurred: "&7&l« &c&lSH &8&l» &7Une erreur est survenue: &c%details%"
 error_gui_load: "&7&l« &c&lSH &8&l» &7Erreur lors du chargement du GUI: &c%details%"
 invalid_amount: "&7&l« &c&lSH &8&l» &7Montant invalide: &c%amount%&7."
-invalid_key_type: "&7&l« &c&lSH &8&l» &7Type de clé invalide: &c%type%&7. Utilisez '&bphysical&7' ou '&bvirtual&7'."
+invalid_key_type: "&7&l« &c&lSH &8&l» &7Mot &c%type% &7inconnu. Pour retirer des clés mises de côté, terminez par &bcote&7."
 must_look_at_block: "&7&l« &c&lSH &8&l» &7Vous devez regarder un bloc pour utiliser cette commande."
 block_is_not_crate: "&7&l« &c&lSH &8&l» &7Ce bloc n'est pas une caisse SHCrates."
 block_already_crate: "&7&l« &c&lSH &8&l» &7Ce bloc est déjà une caisse de type &c%crate_name%&7."
 no_crates_defined: "&7&l« &c&lSH &8&l» &7Aucune caisse n'est actuellement définie sur le serveur."
 crate_not_exist: "&7&l« &c&lSH &8&l» &7La caisse '&c%crate_name%&7' n'existe pas. Vérifiez les fichiers de configuration."
-key_received_virtual_inventory_full: "&7&l« &6&lSH &8&l» &7Votre inventaire est plein, vous avez reçu une clé virtuelle à la place."
 key_used_physical_multiple_quick: "&7&l« &6&lSH &8&l» &7Vous ouvrez toutes vos clés d'un seul coup."
 
 # --- Interaction avec les Caisses ---
 crate_opened: "&7&l« &d&lSH &8&l» &7Vous avez ouvert une &d%crate_display_name%&7 et gagné &d%reward_display_name%&7!"
 reward_won_log: "%player_name% a gagné: %reward_display_name% de la %crate_display_name%." # Log console, pas de préfixe chat
-no_key_physical: "&7&l« &c&lSH &8&l» &7Vous avez besoin d'une &c%key_name%&7 en main pour ouvrir cette box !"
-no_key_virtual: "&7&l« &c&lSH &8&l» &7Vous n'avez pas de clé virtuelle pour &c%crate_display_name%&7."
-no_key_any: "&7&l« &c&lSH &8&l» &7Vous avez besoin d'une &c%key_name%&7 en main pour ouvrir cette box !"
+no_key_any: "&7&l« &c&lSH &8&l» &7Vous n'avez pas de %key_name% &7pour ouvrir cette box."
 key_used_physical: ""
-key_used_virtual: ""
+key_used_pending: ""
 knockback_message: ""
 cannot_open_creative: "&7&l« &c&lSH &8&l» &7Vous ne pouvez pas ouvrir de box en mode créatif."
 error_no_eligible_reward: "&7&l« &c&lSH &8&l» &7Aucune récompense de la &c%crate_display_name% &7n'est actuellement gagnable pour vous."
@@ -82,8 +79,8 @@ info_blocks: "&8• &7Blocs posés sur ce serveur : &f%count% &7(%worlds%)"
 info_blocks_none: "&8• &7Aucun bloc posé sur ce serveur."
 
 # /shcrates giveall
-command_usage_giveallkeys: "&7&l« &b&lSH &8&l» &7Usage: &b/shcrates giveall <crateName> <amount> [physical|virtual]"
-keys_given_to_all: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) &a%key_type% %crate_name% &7à &a%player_count% &7joueur(s) en ligne."
+command_usage_giveallkeys: "&7&l« &b&lSH &8&l» &7Tapez &b/shcrates giveall <caisse> <nombre>"
+keys_given_to_all: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) &a%crate_name% &7à &a%player_count% &7joueur(s) en ligne."
 keys_offline_player_not_supported_yet: "&7&l« &c&lSH &8&l» &7Afficher les clés pour un joueur hors ligne n'est pas encore supporté."
 
 # --- Commandes /shcrates ---
@@ -101,14 +98,13 @@ preview_no_rewards_eligible_for_player: "&7&l« &c&lSH &8&l» &7Aucune récompen
 preview_crate_is_empty: "&7&l« &e&lSH &8&l» &7La caisse &e%crate_display_name% &7ne contient aucune récompense."
 
 # /shcrates takekey
-command_usage_takekey: "&7&l« &b&lSH &8&l» &7Usage: &b/shcrates takekey <player> <crateName> <amount> [physical|virtual]"
-key_taken_physical_sender: "&7&l« &d&lSH &8&l» &7Vous avez pris &d%amount% &7clé(s) physique(s) &d%crate_name% &7à &d%target_player%&7."
-key_taken_virtual_sender: "&7&l« &d&lSH &8&l» &7Vous avez pris &d%amount% &7clé(s) virtuelle(s) &d%crate_name% &7à &d%target_player%&7."
+command_usage_takekey: "&7&l« &b&lSH &8&l» &7Tapez &b/shcrates takekey <joueur> <caisse> <nombre> [cote]"
+key_taken_physical_sender: "&7&l« &d&lSH &8&l» &7Vous avez retiré &d%amount% &7clé(s) &d%crate_name% &7de l'inventaire de &d%target_player%&7."
 key_taken_physical_target: "" # Message au joueur dont la clé est retirée
-key_taken_virtual_target: "" # Message au joueur dont la clé est retirée
-not_enough_keys_to_take: "&7&l« &c&lSH &8&l» &7Le joueur &c%player% &7n'a pas assez de clé(s) &c%key_type% %crate_name% &7pour en retirer autant."
-key_refunded_physical: "&7&l« &a&lSH &8&l» &7Vous avez récupéré votre &akey&7."
-key_refunded_virtual: "&7&l« &a&lSH &8&l» &7Vous avez récupéré votre &akey virtuelle&7."
+key_taken_pending_sender: "&7&l« &d&lSH &8&l» &7Vous avez retiré &d%amount% &7clé(s) mise(s) de côté &d%crate_name% &7à &d%target_player%&7."
+key_taken_pending_target: "" # Message au joueur dont les clés mises de côté sont retirées
+not_enough_keys_to_take: "&7&l« &c&lSH &8&l» &c%player% &7n'a aucune clé &c%crate_name% &7%key_type%."
+key_refunded: "&7&l« &a&lSH &8&l» &7Votre %cle_nom% &7vous a été rendue."
 
 # /shcrates open & openall
 command_usage_open: "&7&l« &b&lSH &8&l» &7Usage: &b/crate open <crateName> [player]"
@@ -125,8 +121,8 @@ openall_not_allowed: "&7&l« &e&lSH &8&l» &7La %crate_display_name% &7s'ouvre u
 # /shcrates keys
 command_usage_keys: "&7&l« &b&lSH &8&l» &7Usage: &b/crate keys [player]"
 player_keys_header: "&d&lVos Clés de box:" # Titre de section
-player_keys_virtual_format: "&7- &d%crate_name%&7: &b%amount% &7(Virtuelle)" # Ligne de liste
-player_keys_physical_format: "&7- &d%crate_name%&7: &b%amount% &7(Physique)" # Ligne de liste
+player_keys_physical_format: "&7- &d%crate_name% &b%amount% &7dans l'inventaire"
+player_keys_pending_format: "&7- &d%crate_name% &b%amount% &7mise(s) de côté, en attente d'une place libre" # Ligne de liste
 player_keys_no_keys: "&7&l« &d&lSH &8&l» &7Vous ne possédez aucune clé SHCrates."
 target_has_no_keys: "&7&l« &d&lSH &8&l» &d%player% &7ne possède aucune clé SHCrates."
 target_keys_header: "&d&lClés de box de %player%&7:" # Titre de section
@@ -136,14 +132,15 @@ no_permission_for_target: "&7&l« &c&lSH &8&l» &c%player% &7n'a pas la permissi
 command_usage_forceopen: "&7&l« &b&lSH &8&l» &7Usage: &b/shcrates forceopen <joueur> <caisse> [nombre]"
 # %amount%, %crate_name%, %target_player%
 forceopen_queued: "&7&l« &a&lSH &8&l» &a%amount% &7ouverture(s) de %crate_name% &7lancée(s) pour &a%target_player%&7."
-command_usage_givekey: "&7&l« &b&lSH &8&l» &7Usage: &b/shcrates givekey <player> <crateName> <amount> [physical|virtual]"
-key_given_physical: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) physique(s) &a%crate_name% &7à &a%target_player%&7." # Message au donneur
+command_usage_givekey: "&7&l« &b&lSH &8&l» &7Tapez &b/shcrates givekey <joueur> <caisse> <nombre>"
 key_received_physical: "" # Message au receveur
-key_given_virtual: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) virtuelle(s) &a%crate_name% &7à &a%target_player%&7." # Message au donneur
-key_received_virtual:  "" # Message au receveur
+key_set_aside: "&7&l« &6&lSH &8&l» &7Votre inventaire est plein, votre %cle_nom% &7vous attend. Libérez une place, elle arrivera toute seule." # Inventaire plein : la clé attend une place libre. %cles% (« 2 Clés Ordinaires »), %cle_nom%, %amount%, %crate_name%
+key_set_aside_plural: "&7&l« &6&lSH &8&l» &7Votre inventaire est plein, vos %cles% &7vous attendent. Libérez de la place, elles arriveront toutes seules."
+key_pending_delivered: "&7&l« &a&lSH &8&l» &7Votre %cle_nom% &7mise de côté est arrivée dans votre inventaire."
+key_pending_delivered_plural: "&7&l« &a&lSH &8&l» &7Vos %cles% &7mises de côté sont arrivées dans votre inventaire."
+key_given_sender: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) &a%crate_name% &7à &a%target_player%&7." # Message à celui qui exécute la commande
+key_given_aside_sender: "&8• &7Inventaire plein, &6%amount% &7mise(s) de côté pour &6%target_player%&7."
 # Messages envoyés à celui qui exécute la commande.
-key_given_physical_sender: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) physique(s) &a%crate_name% &7à &a%target_player%&7."
-key_given_virtual_sender: "&7&l« &a&lSH &8&l» &7Vous avez donné &a%amount% &7clé(s) virtuelle(s) &a%crate_name% &7à &a%target_player%&7."
 
 
 # /shcrates setblock
@@ -164,22 +161,22 @@ animation_roulette_pointer: "&c▼ CE SERA CET ITEM ▼" # Nom de l'item repère
 animation_wheel_cursor: "&eSpinning..." # Nom de l'item central de la roue
 
 # --- Placeholders (pas des messages directs, mais pour info) ---
-# %shcrates_virtual_<cratename>% -> valeur numérique
+# %shcrates_virtual_<cratename>% -> clés mises de côté (inventaire plein), valeur numérique
 # %shcrates_physical_<cratename>% -> valeur numérique
-# %shcrates_virtual_total% -> valeur numérique
+# %shcrates_virtual_total% -> clés mises de côté, toutes caisses, valeur numérique
 # %shcrates_physical_total% -> valeur numérique
 # %shcrates_jauge_<cratename>%, %shcrates_jauge_seuil_<cratename>%, %shcrates_jauge_reste_<cratename>%
 # %shcrates_jauge_barre_<cratename>%, %shcrates_ouvertures_<cratename>%, %shcrates_premiere_<cratename>%
 # %shcrates_rotation_<cratename>% -> nom du lot en rotation ce mois-ci
 
 # --- Mode réseau (SHNetwork) ---
-network_loading: "&7&l« &e&lSH &8&l» &7Vos &eclés virtuelles &7sont en cours de chargement, réessayez dans un instant."
-network_loading_other: "&7&l« &e&lSH &8&l» &7Les &eclés virtuelles &7de &e%player% &7sont en cours de chargement, réessayez dans un instant."
+network_loading: "&7&l« &e&lSH &8&l» &7Vos &eclés &7sont en cours de chargement, réessayez dans un instant."
+network_loading_other: "&7&l« &e&lSH &8&l» &7Les &eclés &7de &e%player% &7sont en cours de chargement, réessayez dans un instant."
 network_forwarded: "&7&l« &e&lSH &8&l» &e%player% &7est sur le serveur &e%server%&7 : la commande lui a été &etransmise&7."
 network_remote_player: "&7&l« &e&lSH &8&l» &e%player% &7est sur le serveur &e%server%&7 : lancez cette commande depuis ce serveur."
 
 # /shcrates import
-import_started: "&7&l« &e&lSH &8&l» &7Importation des clés virtuelles des fichiers &eplayerdata &7vers la base du réseau..."
+import_started: "&7&l« &e&lSH &8&l» &7Importation des clés mises de côté des fichiers &eplayerdata &7vers la base du réseau..."
 import_done: "&7&l« &a&lSH &8&l» &7Importation terminée : &a%imported% &7ligne(s) ajoutée(s), &a%present% &7déjà présente(s)."
 import_failed: "&7&l« &c&lSH &8&l» &7L'importation a échoué, &cvérifiez la console&7."
 import_no_network: "&7&l« &c&lSH &8&l» &7Cette commande demande le &cmode réseau &7(SHNetwork installé et base joignable)."

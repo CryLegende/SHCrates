@@ -58,7 +58,7 @@ public class SHCratesExpansion extends PlaceholderExpansion {
 
         // Les totaux sont testés avant virtual_<crate>/physical_<crate>, qui les capturaient
         // (ils renvoyaient « Crate_Not_Found »).
-        // Placeholder pour le nombre total de clés virtuelles pour toutes les caisses
+        // Placeholder pour le nombre total de clés mises de côté pour toutes les caisses
         // %shcrates_virtual_total%
         if (params.equalsIgnoreCase("virtual_total")) {
             int totalVirtual = 0;

@@ -130,21 +130,21 @@ public class AnimationManager {
             return false;
         }
 
-        ItemStack itemInHand = player.getInventory().getItemInMainHand();
         boolean usedPhysicalKey = false;
         boolean usedVirtualKey = false;
 
-        if (crateManager.isPhysicalKey(itemInHand, crate)) {
-            itemInHand.setAmount(itemInHand.getAmount() - 1);
+        // La clé en main d'abord, puis une clé n'importe où dans l'inventaire (au bloc comme depuis /box),
+        // enfin une clé mise de côté faute de place.
+        if (consumePhysicalKey(player, crate)) {
             usedPhysicalKey = true;
             // Le clic sur le bloc est annulé : sans resynchronisation, le client garde l'ancien inventaire
             // (clé encore visible, gain invisible) jusqu'au clic suivant.
             Bukkit.getScheduler().runTask(plugin, player::updateInventory);
-        } else if (playerDataManager.getVirtualKeys(player.getUniqueId(), crate.getInternalID()) > 0) {
-            playerDataManager.consumeVirtualKey(player.getUniqueId(), crate.getInternalID());
+        } else if (playerDataManager.getVirtualKeys(player.getUniqueId(), crate.getInternalID()) > 0
+            && playerDataManager.consumeVirtualKey(player.getUniqueId(), crate.getInternalID())) {
             usedVirtualKey = true;
         } else if (!playerDataManager.isReady(player.getUniqueId())) {
-            // Mode réseau : les clés virtuelles du joueur ne sont pas encore lues en base
+            // Mode réseau : les clés mises de côté du joueur ne sont pas encore lues en base
             messageManager.sendMessage(player, "network_loading");
             return false;
         } else {
@@ -161,12 +161,11 @@ public class AnimationManager {
             if (usedPhysicalKey)
                 messageManager.sendMessage(player, "key_used_physical", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
             if (usedVirtualKey)
-                messageManager.sendMessage(player, "key_used_virtual", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
+                messageManager.sendMessage(player, "key_used_pending", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
             if (startMultiOpening(player, crate)) {
                 return true;
             }
-            playerDataManager.addVirtualKeys(player.getUniqueId(), crate.getInternalID(), 1);
-            messageManager.sendMessage(player, "key_refunded_virtual");
+            crateManager.returnKey(player, crate);
             return false;
         }
 
@@ -174,13 +173,7 @@ public class AnimationManager {
         Reward chosenReward = draw == null ? null : draw.reward();
         if (chosenReward == null) {
             messageManager.sendMessage(player, "error_no_eligible_reward", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
-            if (usedPhysicalKey) {
-                plugin.getPlayerDataManager().addVirtualKeys(player.getUniqueId(), crate.getInternalID(), 1);
-                messageManager.sendMessage(player, "key_refunded_virtual");
-            } else if (usedVirtualKey) {
-                playerDataManager.addVirtualKeys(player.getUniqueId(), crate.getInternalID(), 1);
-                messageManager.sendMessage(player, "key_refunded_virtual");
-            }
+            crateManager.returnKey(player, crate);
             return false;
         }
 
@@ -207,7 +200,7 @@ public class AnimationManager {
         if (usedPhysicalKey)
             messageManager.sendMessage(player, "key_used_physical", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
         if (usedVirtualKey)
-            messageManager.sendMessage(player, "key_used_virtual", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
+            messageManager.sendMessage(player, "key_used_pending", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
 
         // Ouverture sur le bloc : ses commandes (animation du coffre par exemple), puis le délai avant l'animation
         runBlockCommands(player, crate, crateLocation);
@@ -611,7 +604,7 @@ public class AnimationManager {
     }
 
     /**
-     * Ouvre d'un coup les clés du joueur pour une caisse (virtuelles d'abord, puis physiques de l'inventaire),
+     * Ouvre d'un coup les clés du joueur pour une caisse (mises de côté d'abord, puis celles de l'inventaire),
      * {@code ouverture_multiple.par_tick} par tick et {@code ouverture_multiple.max} au plus. S'arrête quand
      * l'inventaire est plein. Un récapitulatif, un seul son et le dévoilement du meilleur lot à la fin.
      */
@@ -668,8 +661,8 @@ public class AnimationManager {
                     }
                     Draw draw = drawReward(player, crate);
                     if (draw == null || draw.reward() == null) {
-                        // rien de gagnable : la clé est rendue en virtuelle
-                        playerDataManager.addVirtualKeys(uuid, crate.getInternalID(), 1);
+                        // rien de gagnable : la clé est rendue
+                        crateManager.returnKey(player, crate);
                         messageManager.sendMessage(player, "error_no_eligible_reward", MessageManager.ph("%crate_display_name%", crate.getDisplayName()));
                         done = true;
                         break;
@@ -732,7 +725,7 @@ public class AnimationManager {
         return amount;
     }
 
-    /** Consomme une clé virtuelle ; faux s'il n'y en a plus. */
+    /** Consomme une clé mise de côté ; faux s'il n'y en a plus. */
     private boolean consumeVirtualKey(Player player, Crate crate) {
         return playerDataManager.getVirtualKeys(player.getUniqueId(), crate.getInternalID()) > 0
             && playerDataManager.consumeVirtualKey(player.getUniqueId(), crate.getInternalID());
