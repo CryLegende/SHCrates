@@ -28,17 +28,18 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Boîte à décoration, « le paquet » (une seule scène pour tous les tirages de l'ouverture, option Tirages) :
+ * Boîte de 3 décorations, « le carton » (une seule scène pour tous les tirages de l'ouverture, option Tirages) :
  * <ol>
- *   <li>un paquet cadeau tombe devant le joueur, s'écrase, rebondit (son couvercle, plus léger, traîne un peu) ;</li>
+ *   <li>un carton tombe devant le joueur, s'écrase, rebondit (ses rabats, plus légers, se soulèvent sous le choc) ;</li>
  *   <li>il gigote ; le joueur le frappe (clic gauche en le visant), ou il s'ouvre seul au bout de quelques secondes ;</li>
- *   <li>le ruban saute, le couvercle s'envole, le papier de soie gonfle ; les lots sortent un par un, du plus courant au
+ *   <li>le scotch se décolle et s'envole, les rabats s'ouvrent, le papier de soie gonfle ; les lots sortent un par un, du plus courant au
  *   plus rare, le meilleur en dernier au milieu. Un lot est donné au moment où il sort : si c'est un bloc de
  *   BlockDisplayCreator (une décoration), son vrai modèle 3D sort du paquet en petit, sinon son objet ;</li>
  *   <li>ils tournent lentement, leur nom au-dessus (pour le joueur seul), puis filent vers lui un par un ; le paquet vide
  *   s'écrase et disparaît.</li>
  * </ol>
- * Le paquet vient de Blockbench ({@code scenes/boite_decoration.yml}, voir {@link SceneModel}). Rien n'est lié à une
+ * Le carton vient de Blockbench ({@code scenes/boite_decoration.yml}, voir {@link SceneModel}) ; jusqu'à 1.5.0 c'était un
+ * paquet cadeau (Cry 29/11 : un carton qui s'ouvre se comprend mieux). Rien n'est lié à une
  * liste de lots : la scène regarde ce que la récompense a réellement donné (inventaire, ou objet tombé au sol s'il est
  * plein).
  */
@@ -46,11 +47,11 @@ final class PaquetScene extends Scene {
 
     static final String MODEL = "boite_decoration";
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
-    /** Le paquet est vu un peu de trois quarts : deux faces, le ruban et l'étiquette visibles. */
+    /** Le carton est vu un peu de trois quarts : deux faces, le scotch et l'étiquette visibles. */
     private static final float YAW = 18f;
-    /** Centre du paquet fermé et haut du paquet ouvert (blocs, échelle 1). */
-    private static final double BODY = 0.55;
-    private static final double TOP = 0.7;
+    /** Centre du carton fermé et haut de ses parois (blocs, échelle 1). */
+    private static final double BODY = 0.45;
+    private static final double TOP = 0.8;
     private static final int FALL = 20;
     private static final int WAIT = 80;
     private static final int OPEN = 24;
@@ -74,7 +75,10 @@ final class PaquetScene extends Scene {
     private static final double SIDE_Z = 0.12;
     private static final double BEST_Y = 1.55;
     private static final double BEST_Z = 0.32;
-    private static final Color[] CONFETTI = {Color.fromRGB(0x7A3FC0), Color.fromRGB(0xFFC23A), Color.fromRGB(0x86F2C9), Color.fromRGB(0xFF9FD6)};
+    /** Brins de papier à l'ouverture : kraft, scotch violet, étoile dorée, papier de soie. */
+    private static final Color[] CONFETTI = {Color.fromRGB(0xC99A5C), Color.fromRGB(0x7A3FC0), Color.fromRGB(0xFFD24A), Color.fromRGB(0xFBF7EF)};
+    /** Les rabats s'ouvrent ce nombre de ticks après le coup (le scotch part d'abord). */
+    private static final int FLAPS = 3;
 
     /** Un lot de la scène : ce qu'il a donné, son modèle, sa place, ses entités. */
     private static final class Lot {
@@ -153,7 +157,7 @@ final class PaquetScene extends Scene {
     @Override
     protected void onStart() {
         Quaternionf orient = facing().rotateY((float) Math.toRadians(YAW));
-        // posé minuscule : la chute lui donne sa taille dès sa première image, sans montrer le paquet au sol avant
+        // posé minuscule : la chute lui donne sa taille dès sa première image, sans montrer le carton au sol avant
         model = new SceneModel.Instance(this, SceneModel.get(plugin, MODEL), at(0, 0, 0), orient, 0.02f, Audience.ALL);
         String labelText = plugin.getMessageManager().getRawPrefixedMessage("scene_spectator_label",
             MessageManager.ph("%player_name%", owner.getName(), "%crate_display_name%", crate.getDisplayName()));
@@ -174,7 +178,7 @@ final class PaquetScene extends Scene {
     protected void onTick(int t) {
         if (model != null) model.tick(t);
 
-        // 1. arrivée : le paquet tombe (chute = sa première image), s'écrase, son couvercle se pose juste après
+        // 1. arrivée : le carton tombe (chute = sa première image), s'écrase, ses rabats retombent juste après
         if (t == SETTLE) {
             model.rescale((float) s);
             model.play("chute", t);
@@ -199,8 +203,9 @@ final class PaquetScene extends Scene {
         }
 
         // 2. ouverture : les lots se préparent (donnés, modèle lu, posé minuscule) puis sortent un par un
+        if (openAt >= 0 && t == openAt + FLAPS) sound("paquet-rabats", "item.armor.equip_leather", 1f, 0.8f, 0.3f);
         if (openAt >= 0) {
-            // ouvert, le paquet garde la dernière pose de l'ouverture : rien à envoyer pendant que les lots sortent
+            // ouvert, le carton garde la dernière pose de l'ouverture : rien à envoyer pendant que les lots sortent
             for (Lot l : lots) {
                 if (!l.prepared && l.popAt >= 0 && t >= l.popAt - SPAWN_WAIT) prepare(l);
                 if (l.prepared && !l.popped && t >= l.popAt) pop(l, t);
@@ -218,7 +223,7 @@ final class PaquetScene extends Scene {
             }
         }
 
-        // 3. les lots rejoignent le joueur, le paquet vide disparaît
+        // 3. les lots rejoignent le joueur, le carton vide se replie et disparaît
         if (collectAt >= 0) collectTick(t);
         if (t >= endAt) {
             ending();

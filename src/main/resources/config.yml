@@ -292,6 +292,7 @@ scenes:
     paquet-coup: entity.player.attack.weak
     paquet-ruban: entity.leash_knot.break
     paquet-froissement: item.bundle.drop_contents
+    paquet-rabats: item.armor.equip_leather
     paquet-lot: block.note_block.chime
     paquet-rare: entity.player.levelup
     paquet-envol: entity.breeze.jump
