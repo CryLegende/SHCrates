@@ -342,7 +342,7 @@ final class VaultScene extends Scene {
             }
         });
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (prize != null && prize.isValid()) {
+            if (live(prize)) {
                 move(prize, itemTf(offset(0, REWARD_Y - VAULT_CENTER, 0), facing(), finalScale), 8);
             }
         }, SETTLE);

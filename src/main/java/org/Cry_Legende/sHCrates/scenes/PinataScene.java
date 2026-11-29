@@ -420,7 +420,7 @@ final class PinataScene extends Scene {
 
     private void spin(int t) {
         for (Drop d : drops) {
-            if (!d.landed || d.collected || d.item == null || !d.item.isValid()) continue;
+            if (!d.landed || d.collected || !live(d.item)) continue;
             Transformation cur = d.item.getTransformation();
             Quaternionf rot = facing().rotateY((float) Math.toRadians(120 * (t / 10 + d.index)));
             move(d.item, new Transformation(cur.getTranslation(), rot, cur.getScale(), new Quaternionf()), 10);
@@ -448,7 +448,7 @@ final class PinataScene extends Scene {
         for (Drop d : drops) {
             if (d.collected) continue;
             int leave = collectAt + d.index * COLLECT_GAP;
-            if (t == leave && d.item != null && d.item.isValid()) {
+            if (t == leave && live(d.item)) {
                 Location from = d.item.getLocation();
                 Location to = owner.getLocation().add(0, 1.0, 0);
                 Vector3f delta = new Vector3f((float) (to.getX() - from.getX()), (float) (to.getY() - from.getY()), (float) (to.getZ() - from.getZ()));

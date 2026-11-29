@@ -211,7 +211,7 @@ final class MirrorScene extends Scene {
     @Override
     public void onOwnerSwing() {
         // un vrai reflet : il lève le bras du même côté, vu par le joueur
-        if (reflection != null && reflection.isValid() && t < outroAt) reflection.swingMainHand();
+        if (live(reflection) && t < outroAt) reflection.swingMainHand();
     }
 
     @Override
@@ -285,7 +285,7 @@ final class MirrorScene extends Scene {
 
     /** Le reflet regarde dans la direction du regard du joueur, réfléchie par le plan du miroir. */
     private void mirrorLook() {
-        if (!reflection.isValid()) return;
+        if (!live(reflection)) return;
         Vector d = owner.getEyeLocation().getDirection();
         Vector n = front;
         Vector r = d.clone().subtract(n.clone().multiply(2 * d.dot(n)));
@@ -361,7 +361,7 @@ final class MirrorScene extends Scene {
 
     /** Fait glisser un cosmétique du défilé jusqu'à la position locale x, à la taille donnée. */
     private void slide(ItemDisplay d, double targetX, float scale, int ticks) {
-        if (d == null || !d.isValid()) return;
+        if (!live(d)) return;
         double from = spawnX.getOrDefault(d, targetX);
         move(d, itemTf(offset(targetX - from, 0, 0), facing(), (float) (scale * s)), ticks);
     }
@@ -415,7 +415,7 @@ final class MirrorScene extends Scene {
     private void tryOn() {
         TryOn tryOn = reward.getTryOn();
         TryOn.Type type = tryOn == null ? null : tryOn.type();
-        if (type == TryOn.Type.TITRE && reflection != null && reflection.isValid()) {
+        if (type == TryOn.Type.TITRE && live(reflection)) {
             String title = tryOn.title() == null || tryOn.title().isBlank() ? "" : ChatUtils.colorize(tryOn.title()) + " ";
             reflection.customName(LEGACY.deserialize(title + "§f" + owner.getName()));
             sound("miroir-titre", "ui.cartography_table.take_result", 1f, 1.1f, 0.5f);

@@ -35,9 +35,14 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Scène d'ouverture jouée dans le monde, devant le joueur. Ses entités ne sont pas sauvegardées (rien ne reste après un
- * arrêt brutal) et ne sont envoyées qu'à ceux qui doivent les voir : le joueur qui ouvre, et les spectateurs proches
- * choisis par {@link SceneManager}. Certaines ne sont que pour l'un ou pour les autres ({@link Audience}).
+ * Scène d'ouverture jouée dans le monde, devant le joueur. Ses entités ne sont envoyées qu'à ceux qui doivent les voir :
+ * le joueur qui ouvre, et les spectateurs proches choisis par {@link SceneManager}. Certaines ne sont que pour l'un ou pour
+ * les autres ({@link Audience}).
+ * <p>
+ * Les entités d'affichage n'existent que chez ces joueurs ({@link PacketEntities}) : le serveur ne les ajoute jamais au
+ * monde. Ce qu'une scène change pendant un tick (création, transformation, déplacement, retrait) part à la fin de ce tick,
+ * dans l'ordre du suivi des entités du serveur : apparition avec les données du moment, puis déplacement, puis données.
+ * Sans les classes attendues du serveur, ce sont de vraies entités jamais sauvegardées (rien ne reste après un arrêt).
  * <p>
  * Repère local : x vers la droite vue par le joueur, y vers le haut, z vers le joueur ; l'unité est le bloc à l'échelle de
  * la scène. Les mouvements sont interpolés par le client : un paquet par changement, pas un par tick.
@@ -65,6 +70,14 @@ public abstract class Scene {
     protected final List<Tier> ladder;
 
     private final Map<Entity, Audience> entities = new LinkedHashMap<>();
+    /** Null : vraies entités. */
+    private final PacketEntities packets;
+    /** Entités qui n'existent que chez les joueurs (par paquets). */
+    private final Set<Entity> clientOnly = new java.util.HashSet<>();
+    /** Nées pendant ce tick, pas encore envoyées. */
+    private final Set<Entity> unsent = new LinkedHashSet<>();
+    /** Déplacées pendant ce tick. */
+    private final Set<Entity> moved = new LinkedHashSet<>();
     private final Set<UUID> viewers = new LinkedHashSet<>();
     private final List<Location> lights = new ArrayList<>();
     private final SceneListener listener;
@@ -88,6 +101,7 @@ public abstract class Scene {
         this.kind = kind;
         this.test = test;
         this.listener = listener;
+        this.packets = manager.packets();
         this.world = place.world();
         this.front = place.front().clone();
         this.right = place.right();
@@ -142,14 +156,34 @@ public abstract class Scene {
     /** Point où le lot apparaît : le feu d'artifice du palier y éclate. */
     public abstract Location focus();
 
-    final void start() {
+    /*
+     * Une scène est jouée par le tick du serveur, mais le joueur peut s'accroupir ou frapper depuis le tick de son monde
+     * (mondes en parallèle sur DivineMC) : toutes les entrées passent par le verrou de la scène.
+     */
+    final synchronized void start() {
         onStart();
+        flush();
     }
 
-    final void tick() {
+    final synchronized void tick() {
         if (ended) return;
         onTick(t);
+        flush();
         t++;
+    }
+
+    /** Le joueur s'est accroupi (voir {@link #skip}). */
+    final synchronized void ownerSneaked() {
+        if (ended) return;
+        skip();
+        flush();
+    }
+
+    /** Le joueur a donné un coup de bras (voir {@link #onOwnerSwing}). */
+    final synchronized void ownerSwung() {
+        if (ended) return;
+        onOwnerSwing();
+        flush();
     }
 
     /** Le lot sort : récompense et effets du palier (une seule fois). */
@@ -160,7 +194,7 @@ public abstract class Scene {
     }
 
     /** Fin normale : entités retirées, puis suite (dialogue) côté écouteur. */
-    protected final void finish() {
+    protected final synchronized void finish() {
         if (ended) return;
         ended = true;
         cleanup();
@@ -169,7 +203,7 @@ public abstract class Scene {
     }
 
     /** Fin immédiate sans suite (déconnexion, nouvelle ouverture, arrêt du plugin). */
-    public final void abort() {
+    public final synchronized void abort() {
         if (ended) return;
         ended = true;
         cleanup();
@@ -177,7 +211,7 @@ public abstract class Scene {
     }
 
     /** Le joueur s'est éloigné ou a changé de monde : le lot est donné sans la fin de la scène. */
-    final void abandon() {
+    final synchronized void abandon() {
         if (ended) return;
         boolean wasRevealed = revealed;
         revealed = true;
@@ -272,7 +306,7 @@ public abstract class Scene {
      * client que s'il change : il alterne donc entre 0 et -1, sinon le client saute directement à l'arrivée.
      */
     protected static void move(Display display, Transformation to, int ticks) {
-        if (display == null || !display.isValid()) return;
+        if (display == null) return;
         display.setInterpolationDelay(display.getInterpolationDelay() == 0 ? -1 : 0);
         display.setInterpolationDuration(Math.max(0, ticks));
         display.setTransformation(to);
@@ -280,8 +314,21 @@ public abstract class Scene {
 
     // ------------------------------------------------------------------ entités
 
-    /** Fait apparaître une entité de la scène, invisible sauf pour son public. */
+    /** Fait apparaître une entité de la scène, invisible sauf pour son public (envoyée à la fin du tick). */
     protected <T extends Entity> T spawn(Location at, Class<T> type, Audience audience, Consumer<T> setup) {
+        if (packets != null && packets.handles(type)) {
+            T entity = world.createEntity(at, type);
+            entity.setSilent(true);
+            if (entity instanceof Display d) {
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setViewRange(1.5f);
+            }
+            setup.accept(entity);
+            entities.put(entity, audience);
+            clientOnly.add(entity);
+            unsent.add(entity);
+            return entity;
+        }
         T entity = world.spawn(at, type, e -> {
             e.setVisibleByDefault(false);
             e.setPersistent(false);
@@ -302,9 +349,73 @@ public abstract class Scene {
     }
 
     protected void remove(Entity entity) {
-        if (entity == null) return;
-        entities.remove(entity);
-        if (entity.isValid()) entity.remove();
+        if (entity == null || entities.remove(entity) == null) return;
+        moved.remove(entity);
+        if (clientOnly.remove(entity)) {
+            if (unsent.remove(entity)) return;
+            Object packet = packets.remove(entity.getEntityId());
+            for (Player p : viewersOnline()) packets.send(p, packet);
+        } else if (entity.isValid()) {
+            entity.remove();
+        }
+    }
+
+    /** Entité de la scène toujours là (une entité par paquets n'est jamais « valide » pour le serveur). */
+    protected boolean live(Entity entity) {
+        return entity != null && entities.containsKey(entity) && (clientOnly.contains(entity) || entity.isValid());
+    }
+
+    /** Déplace une entité ; le client y glisse en « teleport_duration » ticks. */
+    protected void teleport(Entity entity, Location to) {
+        if (!live(entity)) return;
+        if (clientOnly.contains(entity)) {
+            packets.moveTo(entity, to);
+            moved.add(entity);
+        } else {
+            entity.teleport(to);
+        }
+    }
+
+    /**
+     * Envoie ce que la scène a changé pendant ce tick, comme le suivi des entités du serveur l'aurait fait : les entités
+     * nées avec leurs données du moment, puis pour les autres le déplacement, puis les données changées.
+     */
+    final void flush() {
+        if (packets == null || clientOnly.isEmpty()) return;
+        List<Player> online = new ArrayList<>();
+        for (UUID id : new ArrayList<>(viewers)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || !p.isOnline()) continue;
+            if (!p.getWorld().equals(world)) {
+                // parti dans un autre monde (son client a tout oublié) : il redevient spectateur s'il revient près
+                if (!p.getUniqueId().equals(owner.getUniqueId())) viewers.remove(id);
+                continue;
+            }
+            online.add(p);
+        }
+        for (Map.Entry<Entity, Audience> e : entities.entrySet()) {
+            Entity entity = e.getKey();
+            if (!clientOnly.contains(entity)) continue;
+            Object position = null;
+            Object data = null;
+            Object spawn = null;
+            if (unsent.contains(entity)) {
+                spawn = packets.spawn(entity);
+                packets.changes(entity);
+            } else {
+                if (moved.contains(entity)) position = packets.position(entity);
+                data = packets.changes(entity);
+                if (position == null && data == null) continue;
+            }
+            for (Player p : online) {
+                if (!allowed(p, e.getValue())) continue;
+                if (spawn != null) packets.send(p, spawn);
+                if (position != null) packets.send(p, position);
+                if (data != null) packets.send(p, data);
+            }
+        }
+        unsent.clear();
+        moved.clear();
     }
 
     private boolean allowed(Player p, Audience audience) {
@@ -324,7 +435,7 @@ public abstract class Scene {
     }
 
     /** Remplace les spectateurs ; le joueur qui ouvre reste toujours. */
-    final void updateViewers(Collection<Player> desired) {
+    final synchronized void updateViewers(Collection<Player> desired) {
         Set<UUID> next = new LinkedHashSet<>();
         next.add(owner.getUniqueId());
         for (Player p : desired) next.add(p.getUniqueId());
@@ -345,7 +456,14 @@ public abstract class Scene {
 
     private void showTo(Player p) {
         for (Map.Entry<Entity, Audience> e : entities.entrySet()) {
-            if (allowed(p, e.getValue()) && e.getKey().isValid()) p.showEntity(plugin, e.getKey());
+            Entity entity = e.getKey();
+            if (!allowed(p, e.getValue())) continue;
+            if (clientOnly.contains(entity)) {
+                // l'état du moment ; celles nées pendant ce tick partiront avec la fin du tick
+                if (!unsent.contains(entity)) packets.send(p, packets.spawn(entity));
+            } else if (entity.isValid()) {
+                p.showEntity(plugin, entity);
+            }
         }
         for (Location light : lights) {
             p.sendBlockChange(light, lightData(light));
@@ -353,16 +471,22 @@ public abstract class Scene {
     }
 
     private void hideFrom(Player p) {
+        List<Integer> ids = new ArrayList<>();
         for (Entity e : entities.keySet()) {
-            if (e.isValid()) p.hideEntity(plugin, e);
+            if (clientOnly.contains(e)) {
+                if (!unsent.contains(e)) ids.add(e.getEntityId());
+            } else if (e.isValid()) {
+                p.hideEntity(plugin, e);
+            }
         }
+        if (!ids.isEmpty()) packets.send(p, packets.remove(ids.stream().mapToInt(Integer::intValue).toArray()));
         for (Location light : lights) {
             p.sendBlockChange(light, light.getBlock().getBlockData());
         }
     }
 
     /** Joueurs en ligne qui voient la scène, le joueur qui ouvre compris. */
-    public Collection<Player> viewers() {
+    public synchronized Collection<Player> viewers() {
         return viewersOnline();
     }
 
@@ -442,9 +566,21 @@ public abstract class Scene {
             for (Location light : lights) p.sendBlockChange(light, light.getBlock().getBlockData());
         }
         lights.clear();
+        List<Integer> ids = new ArrayList<>();
         for (Entity e : new ArrayList<>(entities.keySet())) {
-            if (e.isValid()) e.remove();
+            if (clientOnly.contains(e)) {
+                if (!unsent.contains(e)) ids.add(e.getEntityId());
+            } else if (e.isValid()) {
+                e.remove();
+            }
+        }
+        if (!ids.isEmpty()) {
+            Object packet = packets.remove(ids.stream().mapToInt(Integer::intValue).toArray());
+            for (Player p : viewersOnline()) packets.send(p, packet);
         }
         entities.clear();
+        clientOnly.clear();
+        unsent.clear();
+        moved.clear();
     }
 }

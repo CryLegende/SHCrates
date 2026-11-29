@@ -159,9 +159,9 @@ final class SceneModel {
         /** Déplace tout le modèle, glissé par le client sur {@code ticks} (59 au plus). */
         void moveTo(Location to, int ticks) {
             for (ItemDisplay d : parts) {
-                if (!d.isValid()) continue;
+                if (!scene.live(d)) continue;
                 d.setTeleportDuration(Math.max(0, Math.min(59, ticks)));
-                d.teleport(to);
+                scene.teleport(d, to);
             }
         }
 

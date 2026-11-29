@@ -55,6 +55,8 @@ public final class SceneManager implements Listener {
     private final NamespacedKey fireworkKey;
     private final SceneSpots spots;
     private final ScenePlacer placer;
+    /** Null : les scènes utilisent de vraies entités. */
+    private final PacketEntities packets;
     // lus depuis les événements des mondes (tick des mondes en parallèle sur DivineMC) : collections sûres entre threads
     private final List<Scene> scenes = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Map<UUID, Scene> byOwner = new java.util.concurrent.ConcurrentHashMap<>();
@@ -68,6 +70,12 @@ public final class SceneManager implements Listener {
         this.fireworkKey = new NamespacedKey(plugin, "feu");
         this.spots = new SceneSpots(plugin);
         this.placer = new ScenePlacer(this, new Obstacles(plugin.getLogger()));
+        this.packets = PacketEntities.load(plugin.getLogger());
+    }
+
+    /** Envoi des entités de scène par paquets, null sans les classes attendues du serveur. */
+    PacketEntities packets() {
+        return packets;
     }
 
     public void start() {
@@ -95,6 +103,7 @@ public final class SceneManager implements Listener {
             org.bukkit.Material.LIGHT.createBlockData();
             Bukkit.createBlockData("minecraft:vault[facing=south,ominous=true,vault_state=inactive]");
             // entités invisibles posées là où se trouve un joueur (chunk chargé à coup sûr), retirées dans le même tick ;
+            // par paquets, elles sont seulement créées et leurs paquets construits (rien n'est envoyé) ;
             // personne en ligne : on réessaie plus tard
             Player any = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
             if (any == null) {
@@ -107,9 +116,7 @@ public final class SceneManager implements Listener {
             heads.addAll(SceneModel.get(plugin, PaquetScene.MODEL).heads);
             List<Entity> spawned = new ArrayList<>();
             for (org.bukkit.inventory.ItemStack head : heads) {
-                spawned.add(world.spawn(at, org.bukkit.entity.ItemDisplay.class, d -> {
-                    d.setVisibleByDefault(false);
-                    d.setPersistent(false);
+                spawned.add(warmUpEntity(world, at, org.bukkit.entity.ItemDisplay.class, d -> {
                     d.setItemStack(head);
                     d.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE);
                     d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
@@ -118,16 +125,35 @@ public final class SceneManager implements Listener {
                     d.setTeleportDuration(2);
                 }));
             }
-            spawned.add(world.spawn(at, org.bukkit.entity.TextDisplay.class, td -> {
-                td.setVisibleByDefault(false);
-                td.setPersistent(false);
+            spawned.add(warmUpEntity(world, at, org.bukkit.entity.TextDisplay.class, td -> {
                 td.text(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize("§a×1"));
                 td.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
             }));
-            for (Entity e : spawned) e.remove();
+            for (Entity e : spawned) {
+                if (packets != null) {
+                    packets.spawn(e);
+                    packets.changes(e);
+                    packets.position(e);
+                } else {
+                    e.remove();
+                }
+            }
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "Préchauffage des scènes impossible : " + e.getMessage());
         }
+    }
+
+    private <T extends Entity> T warmUpEntity(World world, Location at, Class<T> type, java.util.function.Consumer<T> setup) {
+        if (packets != null) {
+            T e = world.createEntity(at, type);
+            setup.accept(e);
+            return e;
+        }
+        return world.spawn(at, type, e -> {
+            e.setVisibleByDefault(false);
+            e.setPersistent(false);
+            setup.accept(e);
+        });
     }
 
     /** Arrêt du plugin : toutes les scènes sont retirées (les lots ont été soldés avant). */
@@ -386,7 +412,7 @@ public final class SceneManager implements Listener {
         if (byOwner.isEmpty() || !event.isSneaking() || !settings().skipBySneak()) return;
         Scene scene = byOwner.get(event.getPlayer().getUniqueId());
         if (scene != null && !scene.isRevealed() && scene.t >= SKIP_AFTER_TICKS) {
-            scene.skip();
+            scene.ownerSneaked();
         }
     }
 
@@ -394,7 +420,7 @@ public final class SceneManager implements Listener {
     public void onSwing(PlayerAnimationEvent event) {
         if (byOwner.isEmpty() || event.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
         Scene scene = byOwner.get(event.getPlayer().getUniqueId());
-        if (scene != null) scene.onOwnerSwing();
+        if (scene != null) scene.ownerSwung();
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
