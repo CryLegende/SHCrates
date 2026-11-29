@@ -98,7 +98,8 @@ Animation:
 # SpinDurationTicks: 100 # Non applicable pour QuickCrate
 # SoundOpen: "BLOCK_CHEST_OPEN" # À définir si vous voulez des sons spécifiques
 # SoundSpin: "ENTITY_EXPERIENCE_ORB_PICKUP"
-  SoundWin: ENTITY_EXPERIENCE_ORB_PICKUP
+  # Son du lot sans palier, pour le joueur qui ouvre (NOM_DU_SON;volume;hauteur)
+  SoundWin: "ENTITY_PLAYER_LEVELUP;0.5;1.0"
   QuickCrateAnimation:
     Enabled: true # Car CrateType est QuickCrate
     DurationSeconds: 3

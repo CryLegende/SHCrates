@@ -185,42 +185,47 @@ conditions:
 # Nombre de segments de la barre %shcrates_jauge_barre_<caisse>%
 jauge_barre_segments: 20
 
-# Son joué quand un joueur reçoit des clés d'une caisse qui a « AnnonceReception: true »
-son_cle_recue: ENTITY_EXPERIENCE_ORB_PICKUP
+# Son joué quand un joueur reçoit des clés d'une caisse qui a « AnnonceReception: true » : NOM_DU_SON;volume;hauteur (vide ou none : aucun son)
+son_cle_recue: "ENTITY_PLAYER_LEVELUP;0.5;1.0"
+
+# Son des boutons de page de l'aperçu d'une caisse : NOM_DU_SON;volume;hauteur (vide ou none : aucun son)
+son_navigation: "ITEM_BOOK_PAGE_TURN;0.8;1.0"
 
 # --- Paliers de rareté ---
 # Chaque récompense peut désigner un palier avec « Palier: <id> ». Le rang ordonne les paliers (1 = le plus courant) :
 # meilleur lot d'une ouverture multiple, palier minimal de PremiereOuverture, statistiques.
 #   nom           Nom affiché, avec sa couleur.
 #   vitre         Vitre du cadre de la roulette quand elle ralentit sur un lot de ce palier ("" : cadre inchangé).
-#   son           Son joué au joueur quand le lot apparaît (ancien nom ou clé), volume et hauteur.
+#   son           Son joué au joueur quand le lot apparaît (ancien nom ou clé), volume et hauteur : le commun joue la récompense,
+#                 les paliers rares jouent la grande récompense.
 #   feu-artifice  Feu d'artifice au-dessus du bloc de la caisse (ou du joueur pour une ouverture par commande).
 #   totem         Le lot jaillit à l'écran du joueur comme un totem d'immortalité (qui joue son propre son).
 #   couleur       Couleur du palier dans les scènes (#RRGGBB) ; absente, celle du nom (&6 → or).
 #   titre         Titre et sous-titre affichés au joueur ("" : aucun), %reward% = nom du lot.
 #   annonce       Annonce du gain à tout le serveur (message announce_win).
+#   son-annonce   Son joué aux autres joueurs avec l'annonce, pas au gagnant : NOM_DU_SON;volume;hauteur ("" : aucun son).
 paliers:
   commun:
     rang: 1
     nom: "&7Commun"
     vitre: ""
-    son: ENTITY_EXPERIENCE_ORB_PICKUP
-    volume: 0.8
-    hauteur: 1.2
+    son: ENTITY_PLAYER_LEVELUP
+    volume: 0.5
+    hauteur: 1.0
   rare:
     rang: 2
     nom: "&bRare"
     vitre: LIGHT_BLUE_STAINED_GLASS_PANE
-    son: ENTITY_PLAYER_LEVELUP
-    volume: 0.8
-    hauteur: 1.3
+    son: UI_TOAST_CHALLENGE_COMPLETE
+    volume: 0.5
+    hauteur: 1.0
   tres_rare:
     rang: 3
     nom: "&5Très rare"
     vitre: PURPLE_STAINED_GLASS_PANE
     son: UI_TOAST_CHALLENGE_COMPLETE
-    volume: 0.9
-    hauteur: 1.1
+    volume: 0.5
+    hauteur: 1.0
     feu-artifice: true
     titre: "&5&lTRÈS RARE"
     sous-titre: "%reward%"
@@ -228,12 +233,15 @@ paliers:
     rang: 4
     nom: "&6Légendaire"
     vitre: ORANGE_STAINED_GLASS_PANE
-    son: ""
+    son: UI_TOAST_CHALLENGE_COMPLETE
+    volume: 0.5
+    hauteur: 1.0
     feu-artifice: true
     totem: true
     titre: "&6&lLÉGENDAIRE"
     sous-titre: "%reward%"
     annonce: true
+    son-annonce: "BLOCK_NOTE_BLOCK_CHIME;0.6;1.0"
 
 # Texte des dialogues sur fond noir : le joueur est aveuglé tant qu'un dialogue de SHCrates est affiché (style SkyHand)
 aveugler-pendant-dialogues: true

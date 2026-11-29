@@ -19,8 +19,9 @@ import org.bukkit.Material;
  * @param title     titre affiché au joueur ("" : aucun), %reward% = nom du lot
  * @param subtitle  sous-titre ("" : aucun), %reward% = nom du lot
  * @param announce  annonce du gain à tout le serveur
+ * @param announceSound son joué aux autres joueurs avec l'annonce (NOM;volume;hauteur, "" : aucun)
  * @param color     couleur du palier dans les scènes (contour lumineux, rayon), lue dans {@code couleur} ou tirée du nom
  */
 public record Tier(String id, int rank, String name, Material glass, String sound, float volume, float pitch,
-                   boolean firework, boolean totem, String title, String subtitle, boolean announce, Color color) {
+                   boolean firework, boolean totem, String title, String subtitle, boolean announce, String announceSound, Color color) {
 }

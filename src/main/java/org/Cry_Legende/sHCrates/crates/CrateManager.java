@@ -727,10 +727,7 @@ public class CrateManager {
             "%amount%", String.valueOf(amount),
             "%key_name%", ChatUtils.colorize(crate.getKeyConfig().getName()),
             "%crate_display_name%", crate.getDisplayName()));
-        org.bukkit.Sound sound = org.Cry_Legende.sHCrates.utils.SoundUtils.sound(configManager.getKeyReceivedSound());
-        if (sound != null) {
-            player.playSound(player.getLocation(), sound, 1f, 1.2f);
-        }
+        org.Cry_Legende.sHCrates.utils.SoundUtils.play(player, configManager.getKeyReceivedSound(), 1f, 1.2f);
         plugin.getAnimationManager().sendGaugeStatus(player, crate);
     }
 

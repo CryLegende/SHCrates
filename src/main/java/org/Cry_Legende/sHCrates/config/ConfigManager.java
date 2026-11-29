@@ -51,6 +51,7 @@ public class ConfigManager {
     private int openAllMax;
     private int openAllPerTick;
     private String keyReceivedSound;
+    private String navigationSound;
     private int gaugeBarSegments;
     // Conditions nommées (section conditions) : nom -> expression
     private Map<String, String> namedConditions = Collections.emptyMap();
@@ -122,7 +123,8 @@ public class ConfigManager {
         autoCloseGUIDelaySeconds = config.getInt("auto_close_gui_delay_seconds", 7);
         openAllMax = Math.max(1, config.getInt("ouverture_multiple.max", 200));
         openAllPerTick = Math.max(1, config.getInt("ouverture_multiple.par_tick", 20));
-        keyReceivedSound = config.getString("son_cle_recue", "ENTITY_EXPERIENCE_ORB_PICKUP");
+        keyReceivedSound = config.getString("son_cle_recue", "ENTITY_PLAYER_LEVELUP;0.5;1.0");
+        navigationSound = config.getString("son_navigation", "ITEM_BOOK_PAGE_TURN;0.8;1.0");
         gaugeBarSegments = Math.max(1, config.getInt("jauge_barre_segments", 20));
         Map<String, String> named = new LinkedHashMap<>();
         ConfigurationSection conditionsSection = config.getConfigurationSection("conditions");
@@ -207,6 +209,7 @@ public class ConfigManager {
                 t.getString("titre", ""),
                 t.getString("sous-titre", ""),
                 t.getBoolean("annonce", false),
+                t.getString("son-annonce", ""),
                 tierColor(t.getString("couleur", ""), rawName, id)));
         }
         return loaded;
@@ -291,6 +294,11 @@ public class ConfigManager {
     /** Son joué à la réception de clés d'une caisse qui a AnnonceReception. */
     public String getKeyReceivedSound() {
         return keyReceivedSound;
+    }
+
+    /** Son des boutons de page de l'aperçu d'une caisse (NOM;volume;hauteur). */
+    public String getNavigationSound() {
+        return navigationSound;
     }
 
     /** Clés ouvertes par tick pendant une ouverture multiple. */

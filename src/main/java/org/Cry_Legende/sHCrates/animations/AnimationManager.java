@@ -529,7 +529,7 @@ public class AnimationManager {
         Location fireworkAt = scene != null ? scene.focus().add(0, 0.6, 0)
             : crateLocation != null ? crateLocation.clone().add(0.5, 1.5, 0.5) : player.getLocation().add(0, 2, 0);
         if (tier == null) {
-            playSound(player, crate.getAnimationConfig().getSoundWin(), 1f, 1f);
+            SoundUtils.play(player, crate.getAnimationConfig().getSoundWin(), 1f, 1f);
             if (reward.hasFireworkOnWin() && (crateLocation != null || scene != null)) {
                 spawnFirework(fireworkAt, scene);
             }
@@ -807,7 +807,13 @@ public class AnimationManager {
                     "%player_name%", player.getName(), "%reward_display_name%", reward.getDisplayName(),
                     "%crate_display_name%", crate.getDisplayName(), "%tier%", tier.name()));
                 if (!announce.isEmpty()) {
-                    Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(announce));
+                    // le gagnant a déjà entendu son lot : le son d'annonce ne va qu'aux autres
+                    Bukkit.getOnlinePlayers().forEach(p -> {
+                        p.sendMessage(announce);
+                        if (!p.getUniqueId().equals(player.getUniqueId())) {
+                            SoundUtils.play(p, tier.announceSound(), 0.6f, 1.0f);
+                        }
+                    });
                     Bukkit.getConsoleSender().sendMessage(announce);
                 }
             }

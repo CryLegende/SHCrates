@@ -6,6 +6,7 @@ import org.Cry_Legende.sHCrates.crates.Crate;
 import org.Cry_Legende.sHCrates.crates.config.PreviewGUIConfig;
 import org.Cry_Legende.sHCrates.gui.GUIManager;
 import org.Cry_Legende.sHCrates.gui.PagedGUI;
+import org.Cry_Legende.sHCrates.utils.SoundUtils;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -64,12 +65,14 @@ public class InventoryClickListener implements Listener {
         PreviewGUIConfig.ButtonConfig nextPageButton = guiConfig.getButton("nextpage");
         if (nextPageButton != null && event.getSlot() == nextPageButton.getSlot() && pagedGUI.hasNextPage()) {
             guiManager.openPreviewGUIPage(player, crate, pagedGUI.getCurrentPage() + 1);
+            SoundUtils.play(player, plugin.getConfigManager().getNavigationSound(), 0.8f, 1.0f);
             return;
         }
 
         PreviewGUIConfig.ButtonConfig prevPageButton = guiConfig.getButton("previouspage");
         if (prevPageButton != null && event.getSlot() == prevPageButton.getSlot() && pagedGUI.hasPreviousPage()) {
             guiManager.openPreviewGUIPage(player, crate, pagedGUI.getCurrentPage() - 1);
+            SoundUtils.play(player, plugin.getConfigManager().getNavigationSound(), 0.8f, 1.0f);
             return;
         }
 
