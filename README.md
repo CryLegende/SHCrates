@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Caisses à récompenses avec clés, aperçu des lots et ouverture multiple.
+Caisses à récompenses avec clés, aperçu des lots, ouverture multiple, paliers de rareté, jauge de garantie et lots du mois.
 
 Utilisé sur : **Opale**.
 
@@ -32,7 +32,7 @@ Utilisé sur : **Opale**.
 - **Message de gain par caisse** : `MessageGain` remplace le message `crate_opened` pour cette caisse (`%crate_display_name%`, `%reward_display_name%`, `%tier%`, `%player_name%`), par exemple pour une caisse ouverte par un voucher ou un boss, qui n'est pas « une box ».
 - **Ouverture sur le bloc** (`Bloc:` d'une caisse) : `Commandes` lancées par la console quand la caisse est ouverte sur son bloc (`%player%`, `%world%`, `%x%`, `%y%`, `%z%`, `%crate%`, PlaceholderAPI), par exemple `bdc animation play %player% ouverture %x% %y% %z% %world%` pour animer un coffre BlockDisplayCreator posé sur le bloc, et `DelaiMenu` ticks d'attente avant l'animation de la caisse pour le voir s'ouvrir. Une QuickCrate peut faire sortir son lot du coffre (`DelaiApparition`, `HauteurDepart`, `DureeMontee`).
 - **Plusieurs tirages par ouverture** (`Tirages: 7`) : une ouverture tire autant de lots, montrés tous ensemble par une seule scène (`PINATA`), chacun donné avec le `MessageGain` de la caisse quand il rejoint le joueur. Un lot `Vide: true` est un tirage perdant : ni montré, ni annoncé (ses commandes éventuelles passent). Sans place pour la scène, ou pour un joueur Bedrock, tous les lots sont donnés tout de suite. Une déconnexion pendant la scène donne ceux qui restent.
-- **Clés** : une clé est toujours un objet. La clé en main sert d'abord, puis n'importe quelle clé de l'inventaire, au bloc comme avec `/crate open` (menu /box). Une clé donnée quand l'inventaire est plein est **mise de côté** et arrive toute seule dès qu'une place se libère (essai à la connexion puis toutes les `cles-de-cote.intervalle` ticks, messages `key_set_aside` et `key_pending_delivered`) ; une clé rendue après une ouverture impossible suit le même chemin. Les anciennes clés virtuelles sont rangées au même endroit : elles deviennent de vraies clés à la connexion suivante du joueur. Le 5e mot `physical` / `virtual` de `givekey` et `giveall` est encore accepté, sans effet.
+- **Clés** : une clé est toujours un objet. La clé en main sert d'abord, puis n'importe quelle clé de l'inventaire, au bloc comme avec `/crate open` (menu /box). Une clé donnée quand l'inventaire est plein est **mise de côté** et arrive toute seule dès qu'une place se libère (essai à la connexion puis toutes les `cles-de-cote.intervalle` ticks, messages `key_set_aside` et `key_pending_delivered`) ; une clé rendue après une ouverture impossible suit le même chemin. Les clés virtuelles encore enregistrées sont rangées au même endroit : elles deviennent de vraies clés à la connexion suivante du joueur. Le 5e mot `physical` / `virtual` de `givekey` et `giveall` est accepté, sans effet.
 - **Réception de clés** (`AnnonceReception: true`) : message, son et état de la jauge quand le joueur reçoit des clés de la caisse.
 - Une animation en GUI donne le lot dès la fin du défilement quand le joueur ne peut pas le relancer ; avec une relance possible, il est donné à la fermeture, une fois le choix fait.
 
@@ -44,8 +44,8 @@ Trois animations se jouent dans le monde, devant le joueur, au lieu d'un menu (`
 
 - **COFFRE_CELESTE** (Box Légendaire, environ 9 s) : un coffre-fort sinistre (vault ominous) tombe du ciel dans une traînée de feu d'âme, ou apparaît sur place sous un plafond. Il s'éveille, six lots de la box tournent autour de lui comme une machine à sous qui ralentit, puis sont aspirés. Son contour monte de palier en palier (couleur de chaque palier) jusqu'à celui du lot, il s'ouvre et éjecte le lot, qui flotte avec son nom et son palier. Le titre du palier s'affiche quand la scène s'efface.
 - **MIROIR** (Box Cosmétique, environ 8 s) : un miroir doré se forme ; dedans, le reflet du joueur (entité Mannequin avec son skin et son pseudo) suit son regard et ses coups de bras. Des cosmétiques défilent au-dessus, le cadre monte de palier en palier, puis le cosmétique gagné entre dans le miroir et le reflet l'essaie (`Essayage` du lot) : titre devant son pseudo, compagnon sur l'épaule, ou particules autour de lui. Le miroir éclate. Proposer d'équiper le cosmétique gagné passe par les commandes du lot (un dialogue SHDialogs `shdialogs open nouveau-compagnon …`, par exemple).
-- **PINATA** (Coffre de VoteParty, une caisse à plusieurs `Tirages`, 10 à 15 s) : un lama-piñata en papier crépon descend du ciel sous trois ballons (ou grandit sur place sous un plafond) et se balance. Le joueur le frappe (clic gauche en le visant, la barre d'action le rappelle) : il part en arrière et revient ; au troisième coup, en s'accroupissant, ou seul au bout de 6 s, il éclate en morceaux sous une pluie de confettis et les ballons s'envolent. Les lots en jaillissent l'un après l'autre et retombent en arc devant le joueur, du plus courant au plus rare (le meilleur au milieu, en dernier), avec leur quantité dessous et le nom du lot regardé au-dessus (pour le joueur seul). Puis ils filent vers lui un par un et lui sont donnés. Le modèle est fait dans Blockbench en têtes de joueur (`scenes/pinata.yml` du jar, écrit par `_tools/voteparty/construire.mjs` depuis `pinata.mjs`).
-- **PAQUET** (Boîte de 3 décorations, une caisse à plusieurs `Tirages`, 8 à 12 s) : un carton de déménagement (scotch violet de /deco, étiquette, « déco » écrit au marqueur ; un paquet cadeau jusqu'à 1.5.0) tombe devant le joueur, s'écrase et rebondit (ses rabats, plus légers, se soulèvent sous le choc), puis gigote. Le joueur le frappe (clic gauche en le visant, même pendant la chute : il s'ouvre dès qu'il est posé), ou il s'ouvre seul au bout de 4 s ; s'accroupir passe directement à l'ouverture. Le scotch se décolle et s'envole, les rabats s'ouvrent, le papier de soie gonfle, et les lots sortent un par un, du plus courant au plus rare, le meilleur en dernier au milieu. **Un lot est donné au moment où il sort** et la scène montre ce qu'il a vraiment donné (l'objet arrivé dans l'inventaire, ou tombé à côté s'il est plein) : si c'est un bloc de BlockDisplayCreator (une décoration), son vrai modèle 3D sort du carton, ramené à `scenes.modeles-bdc.hauteur` blocs, sinon son objet. Aucun lot n'a donc besoin de nommer la décoration : la table `boite-decoration` tire dans les listes RandomCommand `deco1`..`deco3`. Les modèles lus sont gardés dans `plugins/SHCrates/modeles-bdc/` (relus si leur fichier BDC change). Modèle du paquet : `scenes/boite_decoration.yml`, écrit par `Optimisation Hetzner/_tools/boite-decoration/construire.mjs` depuis `boite_decoration.mjs`.
+- **PINATA** (Coffre de VoteParty, une caisse à plusieurs `Tirages`, 10 à 15 s) : un lama-piñata en papier crépon descend du ciel sous trois ballons (ou grandit sur place sous un plafond) et se balance. Le joueur le frappe (clic gauche en le visant, la barre d'action le rappelle) : il part en arrière et revient ; au troisième coup, en s'accroupissant, ou seul au bout de 6 s, il éclate en morceaux sous une pluie de confettis et les ballons s'envolent. Les lots en jaillissent l'un après l'autre et retombent en arc devant le joueur, du plus courant au plus rare (le meilleur au milieu, en dernier), avec leur quantité dessous et le nom du lot regardé au-dessus (pour le joueur seul). Puis ils filent vers lui un par un et lui sont donnés. Le modèle est fait dans Blockbench en têtes de joueur (`scenes/pinata.yml` du jar).
+- **PAQUET** (Boîte de 3 décorations, une caisse à plusieurs `Tirages`, 8 à 12 s) : un carton de déménagement (scotch violet de /deco, étiquette, « déco » écrit au marqueur) tombe devant le joueur, s'écrase et rebondit (ses rabats, plus légers, se soulèvent sous le choc), puis gigote. Le joueur le frappe (clic gauche en le visant, même pendant la chute : il s'ouvre dès qu'il est posé), ou il s'ouvre seul au bout de 4 s ; s'accroupir passe directement à l'ouverture. Le scotch se décolle et s'envole, les rabats s'ouvrent, le papier de soie gonfle, et les lots sortent un par un, du plus courant au plus rare, le meilleur en dernier au milieu. **Un lot est donné au moment où il sort** et la scène montre ce qu'il a vraiment donné (l'objet arrivé dans l'inventaire, ou tombé à côté s'il est plein) : si c'est un bloc de BlockDisplayCreator (une décoration), son vrai modèle 3D sort du carton, ramené à `scenes.modeles-bdc.hauteur` blocs, sinon son objet. Aucun lot n'a donc besoin de nommer la décoration : la table `boite-decoration` tire dans les listes RandomCommand `deco1`..`deco3`. Les modèles lus sont gardés dans `plugins/SHCrates/modeles-bdc/` (relus si leur fichier BDC change). Modèle du paquet : `scenes/boite_decoration.yml` du jar.
 
 Règles communes :
 
@@ -53,7 +53,7 @@ Règles communes :
 - **Lot** : donné quand il sort de la scène. S'accroupir passe directement au lot ; un joueur qui s'éloigne (`scenes.distance-abandon`), change de monde ou se déconnecte reçoit son lot tout de suite. Un joueur qui peut relancer voit à la fin un dialogue « Garder ce lot / Relancer » (lot gardé sans réponse au bout de 30 s).
 - **Plusieurs joueurs** : les scènes ne se chevauchent jamais, un joueur qui ouvre ne voit que la sienne, les autres joueurs à moins de `scenes.visible-autour` blocs voient les plus proches (`scenes.max-par-spectateur`) avec le nom de leur joueur au-dessus, et n'entendent que les grands moments, moins fort.
 - **Entités** : block, item et text displays (mouvements interpolés par le client) et un Mannequin, envoyés seulement à ceux qui voient la scène. Les displays n'existent que chez ces joueurs : le serveur ne les ajoute jamais au monde (rien à faire vivre ni à suivre, rien ne reste après un arrêt), il envoie à la fin de chaque tick ce que la scène a changé, dans l'ordre de son propre suivi des entités. Seul le reflet du Miroir (Mannequin) est une vraie entité, non sauvegardée, protégée des coups et des clics. Une lumière côté client éclaire le reflet la nuit.
-- **Totem du lot** : pour un palier qui a `totem: true`, c'est le lot lui-même qui jaillit à l'écran du joueur comme un totem d'immortalité, dans toutes les animations. Les feux d'artifice des paliers ne blessent plus personne.
+- **Totem du lot** : pour un palier qui a `totem: true`, c'est le lot lui-même qui jaillit à l'écran du joueur comme un totem d'immortalité, dans toutes les animations. Les feux d'artifice des paliers ne blessent personne.
 
 Clés des récompenses pour le Miroir :
 
@@ -70,7 +70,7 @@ Réglages dans la section `scenes` de `config.yml` (visibilité, accroupi, dista
 
 ## Dépendances
 
-- Optionnelles : `PlaceholderAPI`, `Vault`, `SHLogs`, `SHNetwork` (mode réseau)
+- Optionnelles : `PlaceholderAPI`, `Vault`, `SHLogs`, `SHNetwork` (mode réseau), `BlockDisplayCreator` (une décoration gagnée dans une scène sort sous son vrai modèle 3D)
 
 ## Mode réseau
 
@@ -83,17 +83,17 @@ Avec **SHNetwork** installé (et `reseau.actif: true`, valeur par défaut), plus
 - `keys` et `preview` visant un joueur d'un autre serveur répondent qu'il faut les lancer depuis son serveur ;
 - les clés déjà dans `playerdata/` se copient une fois avec `/shcrates import`, sans rien écraser (permission `shcrates.admin.import`).
 
-Les blocs de caisse (`locations.yml`) restent propres à chaque serveur. Sur Opale ils sont dans les mondes `spawn` et `Easter`, qui n'existent que sur le serveur du spawn : les caisses physiques ne se trouvent que là. Les clés physiques sont des objets (données de l'objet) et suivent le joueur avec son inventaire.
+Les blocs de caisse (`locations.yml`) restent propres à chaque serveur : les caisses physiques ne se trouvent que sur celui qui a leur monde. Les clés physiques sont des objets (données de l'objet) et suivent le joueur avec son inventaire.
 
-Sans SHNetwork, ou sans les clés `reseau` dans la configuration, le plugin se comporte comme avant : fichiers `playerdata/`. Si la base est injoignable au démarrage, il reste en mode local. La table se crée toute seule, ou à la main avec `sql/schema.sql`.
+Sans SHNetwork, ou sans les clés `reseau` dans la configuration, les clés restent dans les fichiers `playerdata/`. Si la base est injoignable au démarrage, il reste en mode local. La table se crée toute seule, ou à la main avec `sql/schema.sql`.
 
 ## Logs
 
-Chaque récompense gagnée est écrite dans SHLogs, avec un fichier par caisse (`LogFile` dans le fichier de la caisse, par défaut le nom du fichier). Le texte de la ligne se règle avec `reward_log_format`. Sans SHLogs, la ligne est écrite dans la console. Chaque don de clés (`givekey`) est noté dans le fichier `cles` ; depuis la console, `givekey` ne répond qu'en cas d'erreur (les votes, le site et les quêtes en lancent des centaines par jour). `log_rewards_to_console: true` recopie aussi les gains dans la console.
+Chaque récompense gagnée est écrite dans SHLogs, avec un fichier par caisse (`LogFile` dans le fichier de la caisse, par défaut le nom du fichier). Le texte de la ligne se règle avec `reward_log_format`. Sans SHLogs, la ligne est écrite dans la console. Chaque don de clés (`givekey`) est noté dans le fichier `cles` ; depuis la console, `givekey` ne répond qu'en cas d'erreur (les votes, le site et les quêtes en lancent en grand nombre). `log_rewards_to_console: true` recopie aussi les gains dans la console.
 
 ## Commandes
 
-`/crate` est la commande des joueurs, `/shcrates` (alias `/shcr`) celle de l'administration. Les deux acceptent toutes les sous-commandes, sous réserve des permissions : `/shcrates preview` et `/shcrates open` continuent de marcher. Sans argument, ou avec une sous-commande inconnue, une ligne d'usage ne liste que les sous-commandes permises à l'expéditeur.
+`/crate` est la commande des joueurs, `/shcrates` (alias `/shcr`) celle de l'administration. Les deux acceptent toutes les sous-commandes, sous réserve des permissions : `/shcrates preview` et `/shcrates open` marchent donc aussi. Sans argument, ou avec une sous-commande inconnue, une ligne d'usage ne liste que les sous-commandes permises à l'expéditeur.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
@@ -133,8 +133,20 @@ Les sous-commandes d'administration marchent depuis la console ; `setblock` et `
 | `shcrates.removeblock.<caisse>` | Casser le bloc d'une caisse. | `op` |
 | `shcrates.bypass.creative` | Ouvrir une caisse en mode créatif (ne se déduit pas de `shcrates.admin`). | `op` |
 | `shcrates.admin` | Toute l'administration, aperçu et ouverture de toutes les caisses (parent des nœuds suivants). | `op` |
-| `shcrates.admin.givekey` `.takekey` `.giveall` `.setblock` `.removeblock` `.reload` `.import` `.info` `.scene` | Une sous-commande chacun. | `op` |
-| `shcrates.admin.previewothers` `.openothers` `.keysothers` `.statsothers` | Viser un autre joueur avec `preview`, `open`, `keys` ou `stats`. | `op` |
+| `shcrates.admin.reload` | Recharger la configuration, les messages, les caisses et les emplacements. | `op` |
+| `shcrates.admin.givekey` | Donner des clés à un joueur. | `op` |
+| `shcrates.admin.takekey` | Retirer des clés à un joueur. | `op` |
+| `shcrates.admin.giveall` | Donner des clés à tous les joueurs en ligne. | `op` |
+| `shcrates.admin.setblock` | Définir le bloc visé comme caisse. | `op` |
+| `shcrates.admin.removeblock` | Retirer une caisse du bloc visé, ou casser un bloc de caisse. | `op` |
+| `shcrates.admin.import` | Mode réseau : copier les clés mises de côté de `playerdata/` dans la base. | `op` |
+| `shcrates.admin.info` | Consulter une caisse chargée. | `op` |
+| `shcrates.admin.forceopen` | Ouvrir une caisse à un joueur sans clé (`/shcrates forceopen`). | `op` |
+| `shcrates.admin.scene` | Emplacements des scènes d'ouverture et essai d'une scène. | `op` |
+| `shcrates.admin.previewothers` | Ouvrir l'aperçu d'une caisse pour un autre joueur. | `op` |
+| `shcrates.admin.openothers` | Ouvrir une caisse pour un autre joueur. | `op` |
+| `shcrates.admin.keysothers` | Voir les clés d'un autre joueur. | `op` |
+| `shcrates.admin.statsothers` | Voir les statistiques de box d'un autre joueur. | `op` |
 
 ## Placeholders
 

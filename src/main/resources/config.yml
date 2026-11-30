@@ -85,7 +85,7 @@
 # Clés propres à chaque récompense :
 #   Palier: rare                    Palier de rareté (section 'paliers' ci-dessous) : ligne « Rareté » dans l'aperçu,
 #                                   son, feu d'artifice, titre et annonce. Sans palier : son SoundWin de la caisse et
-#                                   FireworkOnWin, comme avant.
+#                                   FireworkOnWin.
 #   Condition: solde-legendaire     Lot gagnable (et visible) seulement si la condition est vraie : nom d'une condition de
 #                                   la section 'conditions' ci-dessous, ou expression écrite sur le lot
 #                                   ("%superior_island_level% < 5000"). Opérateurs < <= > >= == !=.
