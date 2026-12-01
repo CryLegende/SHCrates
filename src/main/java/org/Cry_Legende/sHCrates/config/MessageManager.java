@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHCrates.config;
 
+import org.Cry_Legende.sHCrates.FichierConfig;
 import org.Cry_Legende.sHCrates.SHCrates;
 import org.Cry_Legende.sHCrates.utils.ChatUtils;
 import org.bukkit.command.CommandSender;
@@ -34,81 +35,74 @@ public class MessageManager {
 
     private void setup() {
         messagesFile = new File(plugin.getDataFolder(), "messages.yml");
-        if (!messagesFile.exists()) {
-            plugin.saveResource("messages.yml", false);
-        }
-        messagesConfig = YamlConfiguration.loadConfiguration(messagesFile);
+        messagesConfig = new YamlConfiguration();
     }
 
     public void loadMessages() {
-        if (!messagesFile.exists()) {
-            plugin.getLogger().info("messages.yml not found, creating a new one...");
-            plugin.saveResource("messages.yml", true); // Force overwrite to ensure defaults
+        YamlConfiguration yaml;
+        try {
+            yaml = parse();
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().log(Level.SEVERE, "Cannot load messages.yml, the texts of the jar apply", e);
+            yaml = new YamlConfiguration();
+            yaml.setDefaults(jarMessages());
         }
-        messagesConfig = YamlConfiguration.loadConfiguration(messagesFile);
-        addMissingFromJar();
-        prefix = messagesConfig.getString("prefix", "&f&l« &d&lSH &f&l» &f");
+        apply(yaml);
     }
 
-    /** Une clé absente du messages.yml du serveur (ajoutée par une mise à jour) prend sa valeur dans celui du jar. */
-    private void addMissingFromJar() {
+    private YamlConfiguration jarMessages() {
         try (InputStream in = plugin.getResource("messages.yml")) {
-            if (in == null) return;
-            YamlConfiguration bundled = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-            for (String key : bundled.getKeys(true)) {
-                if (!bundled.isConfigurationSection(key) && !messagesConfig.contains(key)) {
-                    messagesConfig.set(key, bundled.get(key));
-                }
-            }
+            return in == null ? new YamlConfiguration()
+                : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             plugin.getLogger().log(Level.WARNING, "messages.yml du jar illisible : " + e.getMessage());
+            return new YamlConfiguration();
         }
     }
 
-    /** Lit messages.yml sans rien appliquer, avec les valeurs du jar pour toute clé absente. */
+    /**
+     * Lit messages.yml sans rien appliquer : créé depuis le jar s'il manque, complété des messages nouveaux du jar, et
+     * le texte du jar pour toute clé encore absente.
+     */
     public YamlConfiguration parse() throws IOException, InvalidConfigurationException {
         if (messagesFile == null) {
             messagesFile = new File(plugin.getDataFolder(), "messages.yml");
         }
-        if (!messagesFile.exists()) {
-            plugin.saveResource("messages.yml", false);
+        try {
+            return FichierConfig.charger(plugin, "messages.yml");
+        } catch (InvalidConfigurationException e) {
+            // l'erreur de syntaxe telle quelle : le message de /shcrates reload nomme déjà le fichier
+            throw e.getCause() instanceof InvalidConfigurationException cause ? cause : e;
         }
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(messagesFile);
-        try (InputStream in = plugin.getResource("messages.yml")) {
-            if (in != null) {
-                YamlConfiguration bundled = new YamlConfiguration();
-                bundled.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-                for (String key : bundled.getKeys(true)) {
-                    if (!bundled.isConfigurationSection(key) && !yaml.contains(key)) {
-                        yaml.set(key, bundled.get(key));
-                    }
-                }
-            }
-        }
-        return yaml;
     }
 
     /** Remplace les messages par ceux d'une lecture réussie. */
     public void apply(YamlConfiguration yaml) {
         messagesConfig = yaml;
-        prefix = messagesConfig.getString("prefix", "&f&l« &d&lSH &f&l» &f");
+        String configured = messagesConfig.getString("prefix");
+        prefix = configured != null ? configured : "&f&l« &d&lSH &f&l» &f";
+    }
+
+    /** Texte d'un message : celui du serveur, sinon celui du jar, sinon une ligne qui signale la clé manquante. */
+    private String text(String key) {
+        String message = messagesConfig.getString(key);
+        return message != null ? message : "&cMessage not found: " + key;
     }
 
     public String getMessage(String key) {
-        String message = messagesConfig.getString(key, "&cMessage not found: " + key);
+        String message = text(key);
         if (message.isEmpty()) return ""; // Allow disabling messages by setting them to ""
         return ChatUtils.colorize(prefix + message);
     }
 
     public String getRawMessage(String key) {
-        String message = messagesConfig.getString(key, "&cMessage not found: " + key);
+        String message = text(key);
         if (message.isEmpty()) return "";
         return ChatUtils.colorize(message); // No prefix
     }
 
     public String getPrefixedMessage(String key, Map<String, String> placeholders) {
-        String message = messagesConfig.getString(key, "&cMessage not found: " + key);
+        String message = text(key);
         if (message.isEmpty()) return "";
 
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {
@@ -118,7 +112,7 @@ public class MessageManager {
     }
 
     public String getRawPrefixedMessage(String key, Map<String, String> placeholders) {
-        String message = messagesConfig.getString(key, "&cMessage not found: " + key);
+        String message = text(key);
         if (message.isEmpty()) return "";
 
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {

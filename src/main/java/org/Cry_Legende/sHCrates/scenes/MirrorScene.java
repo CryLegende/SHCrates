@@ -417,7 +417,8 @@ final class MirrorScene extends Scene {
         TryOn.Type type = tryOn == null ? null : tryOn.type();
         if (type == TryOn.Type.TITRE && live(reflection)) {
             String title = tryOn.title() == null || tryOn.title().isBlank() ? "" : ChatUtils.colorize(tryOn.title()) + " ";
-            reflection.customName(LEGACY.deserialize(title + "§f" + owner.getName()));
+            reflection.customName(LEGACY.deserialize(plugin.getMessageManager().getRawPrefixedMessage("scene_mirror_name",
+                MessageManager.ph("%title%", title, "%player_name%", owner.getName()))));
             sound("miroir-titre", "ui.cartography_table.take_result", 1f, 1.1f, 0.5f);
         } else if (type == TryOn.Type.COMPAGNON) {
             ItemStack head = reward.getDisplayItemStack().clone();

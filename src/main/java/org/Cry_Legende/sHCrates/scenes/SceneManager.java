@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHCrates.scenes;
 
 import io.papermc.paper.entity.LookAnchor;
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.Cry_Legende.sHCrates.SHCrates;
 import org.Cry_Legende.sHCrates.crates.Crate;
 import org.Cry_Legende.sHCrates.crates.Reward;
@@ -18,12 +19,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
-import org.bukkit.event.player.PlayerAnimationEvent;
-import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -56,7 +56,8 @@ public final class SceneManager implements Listener {
     private final SceneSpots spots;
     private final ScenePlacer placer;
     /** Null : les scènes utilisent de vraies entités. */
-    private final PacketEntities packets;
+    // Remis à null si le préchauffage montre que l'envoi par paquets ne marche plus (mise à jour du serveur)
+    private volatile PacketEntities packets;
     // lus depuis les événements des mondes (tick des mondes en parallèle sur DivineMC) : collections sûres entre threads
     private final List<Scene> scenes = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Map<UUID, Scene> byOwner = new java.util.concurrent.ConcurrentHashMap<>();
@@ -131,9 +132,15 @@ public final class SceneManager implements Listener {
             }));
             for (Entity e : spawned) {
                 if (packets != null) {
-                    packets.spawn(e);
-                    packets.changes(e);
-                    packets.position(e);
+                    try {
+                        packets.spawn(e);
+                        packets.changes(e);
+                        packets.position(e);
+                    } catch (RuntimeException | LinkageError ex) {
+                        packets = null;
+                        plugin.getLogger().warning("Scènes par paquets indisponibles sur ce serveur (" + ex
+                            + ") : les scènes utilisent de vraies entités.");
+                    }
                 } else {
                     e.remove();
                 }
@@ -417,8 +424,8 @@ public final class SceneManager implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSwing(PlayerAnimationEvent event) {
-        if (byOwner.isEmpty() || event.getAnimationType() != PlayerAnimationType.ARM_SWING) return;
+    public void onSwing(PlayerArmSwingEvent event) {
+        if (byOwner.isEmpty() || event.getHand() != EquipmentSlot.HAND) return;
         Scene scene = byOwner.get(event.getPlayer().getUniqueId());
         if (scene != null) scene.ownerSwung();
     }

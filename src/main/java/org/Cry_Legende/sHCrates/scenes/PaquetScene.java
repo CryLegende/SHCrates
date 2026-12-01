@@ -53,7 +53,6 @@ final class PaquetScene extends Scene {
     private static final double BODY = 0.45;
     private static final double TOP = 0.8;
     private static final int FALL = 20;
-    private static final int WAIT = 80;
     private static final int OPEN = 24;
     /** Après le coup : le couvercle est parti quand le premier lot sort ; écart entre deux lots. */
     private static final int FIRST_POP = 12;
@@ -120,8 +119,12 @@ final class PaquetScene extends Scene {
     /** Accroupi pendant la chute : le paquet s'ouvre dès qu'il est posé. */
     private boolean openWhenReady;
 
+    /** Ticks d'attente du coup avant que le carton s'ouvre seul (scenes.paquet.attente-ticks), lu à la création de la scène. */
+    private final int waitTicks;
+
     PaquetScene(SceneManager manager, Player owner, Crate crate, List<Reward> rewards, Placement place, boolean test, SceneListener listener) {
         super(manager, owner, crate, best(manager, rewards), place, SceneKind.PAQUET, test, listener);
+        this.waitTicks = manager.settings().paquetWait();
         this.follow = listener;
         for (int i = 0; i < rewards.size(); i++) lots.add(new Lot(rewards.get(i), i));
         this.bdcKey = NamespacedKey.fromString(manager.settings().bdcKey());
@@ -199,7 +202,7 @@ final class PaquetScene extends Scene {
                 model.play("attente", t);
             }
             if ((t - readyAt) % 20 == 0) hint();
-            if (t >= readyAt + WAIT) open(t);
+            if (t >= readyAt + waitTicks) open(t);
         }
 
         // 2. ouverture : les lots se préparent (donnés, modèle lu, posé minuscule) puis sortent un par un

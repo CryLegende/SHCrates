@@ -291,6 +291,16 @@ scenes:
     cle: "blockdisplaycreator:custom-block-material"
     # Hauteur du modèle dans la scène, en blocs : les petits sont grandis (jamais au-delà de leur taille réelle)
     hauteur: 0.6
+  # Piñata de la VoteParty
+  pinata:
+    # Coups de clic gauche qui la font éclater
+    coups: 3
+    # Ticks d'attente des coups avant qu'elle éclate seule (20 ticks = 1 seconde)
+    attente-ticks: 120
+  # Carton de la Boîte de 3 décorations
+  paquet:
+    # Ticks d'attente du coup avant qu'il s'ouvre seul (20 ticks = 1 seconde)
+    attente-ticks: 80
   # Sons des scènes (ancien nom ou clé, "" : aucun). Chacun répond à ce qui se voit au même moment.
   sons:
     coffre-chute: entity.phantom.swoop
@@ -316,6 +326,16 @@ scenes:
     paquet-envol: entity.breeze.jump
     paquet-ramasse: entity.item.pickup
     paquet-fin: block.wool.break
+    pinata-arrivee: block.note_block.chime
+    pinata-pose: block.wool.place
+    pinata-coup: entity.player.attack.strong
+    pinata-papier: item.book.page_turn
+    pinata-eclate: entity.firework_rocket.large_blast
+    pinata-fete: entity.firework_rocket.twinkle
+    pinata-lot: entity.chicken.egg
+    pinata-envol: entity.breeze.jump
+    pinata-ramasse: entity.item.pickup
+    pinata-fin: entity.player.levelup
     miroir-cadre: block.amethyst_block.resonate
     miroir-verre: block.beacon.power_select
     miroir-reflet: entity.illusioner.mirror_move
@@ -342,6 +362,9 @@ reroll:
   # Pour ROULETTE/CSGO (27 slots), 22 (en bas au centre) est un bon choix.
   # Pour WHEEL (45 slots), 4 (en haut au centre) peut être meilleur.
   reroll_button_slot: 22
+
+  # Secondes laissées pour répondre au dialogue « Garder ce lot ? » : sans réponse, le lot est gardé.
+  delai-reponse-secondes: 30
 
   # Configuration de l'item du bouton de relance.
   reroll_button:

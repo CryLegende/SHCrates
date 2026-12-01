@@ -499,7 +499,7 @@ public class AnimationManager {
     /** Noms des paliers visés par une jauge, séparés par des virgules. */
     public String gaugeTierNames(Crate.Gauge gauge) {
         return gauge.tierIds().stream().map(configManager::getTier).filter(t -> t != null)
-            .map(Tier::name).collect(Collectors.joining(ChatUtils.colorize("&7, ")));
+            .map(Tier::name).collect(Collectors.joining(messageManager.getRawMessage("gauge_tiers_separator")));
     }
 
     // ------------------------------------------------------------------ dévoilement

@@ -3,7 +3,7 @@ package org.Cry_Legende.sHCrates.scenes;
 import me.general_breddok.blockdisplaycreator.BlockDisplayCreator;
 import me.general_breddok.blockdisplaycreator.custom.block.AbstractCustomBlock;
 import org.bukkit.Bukkit;
-import org.bukkit.GameRule;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -202,8 +202,8 @@ final class BdcModels {
         if (definition == null) return null;
         World world = near.getWorld();
         Location at = new Location(world, near.getBlockX() + 0.5, world.getMaxHeight() + 1000, near.getBlockZ() + 0.5);
-        Boolean feedback = world.getGameRuleValue(GameRule.SEND_COMMAND_FEEDBACK);
-        Boolean logged = world.getGameRuleValue(GameRule.LOG_ADMIN_COMMANDS);
+        Boolean feedback = world.getGameRuleValue(GameRules.SEND_COMMAND_FEEDBACK);
+        Boolean logged = world.getGameRuleValue(GameRules.LOG_ADMIN_COMMANDS);
         Interaction sender = world.spawn(at, Interaction.class, i -> {
             i.setPersistent(false);
             i.setVisibleByDefault(false);
@@ -211,12 +211,12 @@ final class BdcModels {
         Set<Entity> all = new LinkedHashSet<>();
         try {
             // pose silencieuse : ni retour de commande ni journal des opérateurs pour ces /summon
-            world.setGameRule(GameRule.SEND_COMMAND_FEEDBACK, false);
-            world.setGameRule(GameRule.LOG_ADMIN_COMMANDS, false);
+            world.setGameRule(GameRules.SEND_COMMAND_FEEDBACK, false);
+            world.setGameRule(GameRules.LOG_ADMIN_COMMANDS, false);
             for (Display d : definition.spawnDisplay(at, sender, display -> true)) collect(d, all);
         } finally {
-            world.setGameRule(GameRule.SEND_COMMAND_FEEDBACK, feedback == null || feedback);
-            world.setGameRule(GameRule.LOG_ADMIN_COMMANDS, logged == null || logged);
+            world.setGameRule(GameRules.SEND_COMMAND_FEEDBACK, feedback == null || feedback);
+            world.setGameRule(GameRules.LOG_ADMIN_COMMANDS, logged == null || logged);
             sender.remove();
         }
         List<Part> parts = new ArrayList<>();

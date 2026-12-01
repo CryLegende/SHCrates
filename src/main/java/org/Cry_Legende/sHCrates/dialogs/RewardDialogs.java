@@ -42,8 +42,6 @@ public final class RewardDialogs implements Listener {
     private static final Key KEEP = Key.key("shcrates", "garder");
     private static final Key REROLL = Key.key("shcrates", "relancer");
     private static final int BODY_WIDTH = 260;
-    /** Sans réponse au dialogue de relance, le lot est gardé au bout de ce délai. */
-    private static final long REROLL_TIMEOUT_TICKS = 20L * 30;
 
     private final SHCrates plugin;
     private final DialogBlindness blindness;
@@ -90,7 +88,7 @@ public final class RewardDialogs implements Listener {
                 blindness.close(player);
                 plugin.getAnimationManager().keepReward(player);
             }
-        }, REROLL_TIMEOUT_TICKS));
+        }, 20L * plugin.getConfigManager().getRerollDialogTimeoutSeconds()));
         try {
             blindness.show(player, dialog);
         } catch (RuntimeException e) {

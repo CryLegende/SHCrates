@@ -45,10 +45,11 @@ final class PinataScene extends Scene {
     private static final double BODY = HANG + 0.66;
     /** Le lama est vu de trois quarts. */
     private static final float YAW = 38f;
-    private static final int HITS = 3;
     private static final int HIT_COOLDOWN = 5;
-    /** Ticks d'attente des coups avant que la piñata éclate seule. */
-    private static final int WAIT = 120;
+    /** Coups qui font éclater la piñata (scenes.pinata.coups), lu à la création de la scène. */
+    private final int hitsNeeded;
+    /** Ticks d'attente des coups avant que la piñata éclate seule (scenes.pinata.attente-ticks). */
+    private final int waitTicks;
     /** Lots posés en arc devant le joueur. */
     private static final double SLOT_R = 1.8;
     private static final double ITEM_Y = 0.5;
@@ -99,6 +100,8 @@ final class PinataScene extends Scene {
 
     PinataScene(SceneManager manager, Player owner, Crate crate, List<Reward> rewards, Placement place, boolean test, SceneListener listener) {
         super(manager, owner, crate, best(manager, rewards), place, SceneKind.PINATA, test, listener);
+        this.hitsNeeded = manager.settings().pinataHits();
+        this.waitTicks = manager.settings().pinataWait();
         this.follow = listener;
         for (int i = 0; i < rewards.size(); i++) drops.add(new Drop(rewards.get(i), i));
         this.falls = place.skyHeight() >= 2.5;
@@ -172,7 +175,7 @@ final class PinataScene extends Scene {
             // après un coup, elle reprend son balancement
             if (!model.isPlaying("coup") && !model.isPlaying("vol")) model.play("vol", t);
             if ((t - readyAt) % 20 == 0) hint();
-            if (t >= readyAt + WAIT) burst(t);
+            if (t >= readyAt + waitTicks) burst(t);
         }
 
         // 2. éclatement : morceaux, ballons, confettis ; les lots jaillissent
@@ -227,7 +230,7 @@ final class PinataScene extends Scene {
         Location body = at(0, BODY, 0);
         for (Color c : CONFETTI) particle(false, Particle.DUST, body, 4, 0.35 * s, 0, dust(c, 1.1f));
         particle(false, Particle.CRIT, body, 6, 0.3 * s, 0.25, null);
-        if (hits >= HITS) {
+        if (hits >= hitsNeeded) {
             burst(t);
         } else {
             model.play("coup", t);
@@ -249,7 +252,7 @@ final class PinataScene extends Scene {
 
     private void hint() {
         String text = plugin.getMessageManager().getRawPrefixedMessage("scene_pinata_hint", MessageManager.ph(
-            "%hits%", String.valueOf(hits), "%needed%", String.valueOf(HITS)));
+            "%hits%", String.valueOf(hits), "%needed%", String.valueOf(hitsNeeded)));
         if (!text.isEmpty()) owner.sendActionBar(LEGACY.deserialize(text));
     }
 
@@ -369,7 +372,8 @@ final class PinataScene extends Scene {
         int amount = d.reward.getDisplayAmount();
         if (amount > 1) {
             d.amount = spawn(slot(d, ITEM_Y - 0.5), TextDisplay.class, Audience.ALL, td -> {
-                td.text(LEGACY.deserialize("§f×" + amount));
+                td.text(LEGACY.deserialize(plugin.getMessageManager().getRawPrefixedMessage("scene_amount",
+                    MessageManager.ph("%amount%", String.valueOf(amount)))));
                 td.setBillboard(Display.Billboard.CENTER);
                 td.setShadowed(true);
                 td.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));

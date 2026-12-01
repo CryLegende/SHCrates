@@ -26,15 +26,19 @@ import java.util.logging.Logger;
  * @param sounds            sons des scènes, par clé (voir {@link SceneSounds})
  * @param bdcKey            clé (namespace:clé) de l'objet d'un bloc BlockDisplayCreator : le nom du bloc, pour montrer son modèle
  * @param bdcSize           hauteur (blocs) d'un modèle BlockDisplayCreator montré par une scène, sans dépasser sa taille réelle
+ * @param pinataHits        coups qui font éclater la piñata
+ * @param pinataWait        ticks d'attente des coups avant que la piñata éclate seule
+ * @param paquetWait        ticks d'attente du coup avant que le carton s'ouvre seul
  */
 public record SceneSettings(int visibleRadius, int maxPerSpectator, boolean skipBySneak, double abandonDistance,
                             Set<String> fixedSpotWorlds, double spotRadius, boolean turnCamera, boolean bedrockFallback,
-                            List<String> avoidPlugins, Map<String, String> sounds, String bdcKey, double bdcSize) {
+                            List<String> avoidPlugins, Map<String, String> sounds, String bdcKey, double bdcSize,
+                            int pinataHits, int pinataWait, int paquetWait) {
 
     public static SceneSettings defaults() {
         return new SceneSettings(24, 2, true, 20, Set.of(), 24, true, true,
             List.of("FancyHolograms", "DecentHolograms", "FancyNpcs", "BlockDisplayCreator"), Collections.emptyMap(),
-            "blockdisplaycreator:custom-block-material", 0.6);
+            "blockdisplaycreator:custom-block-material", 0.6, 3, 120, 80);
     }
 
     public static SceneSettings load(ConfigurationSection section, Logger logger) {
@@ -66,7 +70,10 @@ public record SceneSettings(int visibleRadius, int maxPerSpectator, boolean skip
             section.isList("eviter-plugins") ? List.copyOf(section.getStringList("eviter-plugins")) : d.avoidPlugins(),
             Collections.unmodifiableMap(sounds),
             section.getString("modeles-bdc.cle", d.bdcKey()),
-            Math.max(0.2, Math.min(1.5, section.getDouble("modeles-bdc.hauteur", d.bdcSize()))));
+            Math.max(0.2, Math.min(1.5, section.getDouble("modeles-bdc.hauteur", d.bdcSize()))),
+            Math.max(1, section.getInt("pinata.coups", d.pinataHits())),
+            Math.max(1, section.getInt("pinata.attente-ticks", d.pinataWait())),
+            Math.max(1, section.getInt("paquet.attente-ticks", d.paquetWait())));
     }
 
     /** Son configuré pour une clé, ou le son par défaut de la scène. "" coupe le son. */

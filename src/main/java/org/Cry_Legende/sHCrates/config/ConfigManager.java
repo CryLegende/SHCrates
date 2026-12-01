@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHCrates.config;
 
+import org.Cry_Legende.sHCrates.FichierConfig;
+import org.Cry_Legende.sHCrates.NomsJeu;
 import org.Cry_Legende.sHCrates.SHCrates;
 import org.Cry_Legende.sHCrates.crates.Tier;
 import org.Cry_Legende.sHCrates.scenes.SceneSettings;
@@ -28,6 +30,9 @@ import java.util.logging.Level;
 
 public class ConfigManager {
 
+    /** Sections de config.yml dont les clés sont des entrées du serveur : les exemples du jar n'y sont jamais ajoutés. */
+    private static final String[] CONTENUS = {"conditions", "paliers"};
+
     private final SHCrates plugin;
     private File configFile;
     private FileConfiguration config;
@@ -55,6 +60,7 @@ public class ConfigManager {
     private String keyReceivedSound;
     private String navigationSound;
     private int gaugeBarSegments;
+    private int rerollDialogTimeoutSeconds;
     // Conditions nommées (section conditions) : nom -> expression
     private Map<String, String> namedConditions = Collections.emptyMap();
 
@@ -82,25 +88,31 @@ public class ConfigManager {
         this.plugin = plugin;
     }
 
+    /**
+     * Premier chargement : config.yml est créé depuis le jar s'il manque et reçoit les options nouvelles du jar. Un
+     * fichier illisible est signalé et les valeurs par défaut s'appliquent.
+     */
     public void loadConfigs() {
         configFile = new File(plugin.getDataFolder(), "config.yml");
-        if (!configFile.exists()) {
-            plugin.getLogger().info("config.yml not found, creating a new one...");
-            plugin.saveDefaultConfig();
+        YamlConfiguration yaml;
+        try {
+            yaml = parse();
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().log(Level.SEVERE, "Cannot load config.yml, default values apply", e);
+            yaml = new YamlConfiguration();
         }
-
-        apply(YamlConfiguration.loadConfiguration(configFile));
+        apply(yaml);
     }
 
-    /** Lit config.yml sans rien appliquer. */
+    /** Lit config.yml (créé depuis le jar s'il manque, complété des options nouvelles du jar) sans rien appliquer. */
     public YamlConfiguration parse() throws IOException, InvalidConfigurationException {
         configFile = new File(plugin.getDataFolder(), "config.yml");
-        if (!configFile.exists()) {
-            plugin.saveDefaultConfig();
+        try {
+            return FichierConfig.charger(plugin, "config.yml", CONTENUS);
+        } catch (InvalidConfigurationException e) {
+            // l'erreur de syntaxe telle quelle : le message de /shcrates reload nomme déjà le fichier
+            throw e.getCause() instanceof InvalidConfigurationException cause ? cause : e;
         }
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(configFile);
-        return yaml;
     }
 
     public YamlConfiguration getYaml() {
@@ -130,6 +142,7 @@ public class ConfigManager {
         keyReceivedSound = config.getString("son_cle_recue", "ENTITY_PLAYER_LEVELUP;0.5;1.0");
         navigationSound = config.getString("son_navigation", "ITEM_BOOK_PAGE_TURN;0.8;1.0");
         gaugeBarSegments = Math.max(1, config.getInt("jauge_barre_segments", 20));
+        rerollDialogTimeoutSeconds = Math.max(1, config.getInt("reroll.delai-reponse-secondes", 30));
         Map<String, String> named = new LinkedHashMap<>();
         ConfigurationSection conditionsSection = config.getConfigurationSection("conditions");
         if (conditionsSection != null) {
@@ -198,7 +211,7 @@ public class ConfigManager {
             ConfigurationSection t = section.getConfigurationSection(id);
             if (t == null) continue;
             String glassName = t.getString("vitre", "");
-            Material glass = glassName.isEmpty() ? null : Material.matchMaterial(glassName);
+            Material glass = NomsJeu.materiau(glassName, plugin.getLogger(), "config.yml paliers." + id + ".vitre");
             String rawName = t.getString("nom", id);
             loaded.put(id.toLowerCase(Locale.ROOT), new Tier(
                 id.toLowerCase(Locale.ROOT),
@@ -298,6 +311,11 @@ public class ConfigManager {
     /** Expression d'une condition nommée (section conditions), ou null si ce nom n'existe pas. */
     public String getNamedCondition(String name) {
         return name == null ? null : namedConditions.get(name.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** Secondes laissées pour répondre au dialogue de relance ; sans réponse, le lot est gardé. */
+    public int getRerollDialogTimeoutSeconds() {
+        return rerollDialogTimeoutSeconds;
     }
 
     /** Nombre de segments de %shcrates_jauge_barre_<caisse>%. */

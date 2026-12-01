@@ -17,6 +17,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -50,7 +51,7 @@ public class ItemBuilder {
     }
 
     public ItemBuilder setMaterial(Material material) {
-        this.itemStack.setType(material);
+        this.itemStack = this.itemStack.withType(material);
         this.itemMeta = this.itemStack.getItemMeta(); // Récupérer la meta car le changement de matériel peut l'invalider
         return this;
     }
@@ -144,7 +145,13 @@ public class ItemBuilder {
 
     public ItemBuilder setCustomModelData(Integer data) {
         if (this.itemMeta != null && data != null && data != 0) {
-            this.itemMeta.setCustomModelData(data);
+            // Le nombre seul, comme l'ancien CustomModelData entier
+            CustomModelDataComponent component = this.itemMeta.getCustomModelDataComponent();
+            component.setFloats(List.of(data.floatValue()));
+            component.setFlags(List.of());
+            component.setStrings(List.of());
+            component.setColors(List.of());
+            this.itemMeta.setCustomModelDataComponent(component);
         }
         return this;
     }

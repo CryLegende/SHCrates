@@ -190,6 +190,8 @@ preview_rotation_line: "&e✦ &7Ce mois-ci seulement, jusqu'au &e%end%"
 # (%gauge_name%, %current%, %threshold%, %remaining%, %crate_display_name%, %tiers%)
 gauge_actionbar: "%gauge_name% &8» &e%current%&7/&e%threshold%"
 gauge_next_guaranteed: "&7&l« &a&lSH &8&l» &7Votre prochaine clé %crate_display_name% &7donne un lot %tiers% &agaranti&7 !"
+# Placé entre deux noms de paliers dans %tiers%
+gauge_tiers_separator: "&7, "
 guarantee_gauge: "&7&l« &a&lSH &8&l» &7%gauge_name% &7pleine : lot &agaranti&7 !"
 guarantee_first_open: "&7&l« &a&lSH &8&l» &7Première clé %crate_display_name% &7: lot &agaranti&7, bon jeu !"
 # Annonce à tout le serveur d'un lot dont le palier a « annonce: true »
@@ -226,6 +228,10 @@ scene_pinata_hint: "&d&lFrappe la piñata ! &7(clic gauche, %hits%/%needed%) &8�
 scene_paquet_hint: "&d&lFrappe le carton ! &7(clic gauche) &8· &7Accroupis-toi pour passer"
 # Au-dessus de la scène, pour les joueurs autour (%player_name%, %crate_display_name%) ; "" : rien
 scene_spectator_label: "%crate_display_name% &7de &f%player_name%"
+# Nombre sous un lot de la piñata qui en donne plusieurs (%amount%)
+scene_amount: "&f×%amount%"
+# Nom du reflet du Miroir qui essaie un titre (%title% : le titre suivi d'une espace, %player_name%)
+scene_mirror_name: "%title%&f%player_name%"
 # Dialogues de fin : première ligne du titre, puis les textes (%reward_display_name%)
 dialog_title: "&7&l« &d&lSkyHand &8&l»"
 dialog_reroll_title: "&fGarder ce lot ?"

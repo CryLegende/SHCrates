@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHCrates.crates;
 
+import org.Cry_Legende.sHCrates.NomsJeu;
 import org.Cry_Legende.sHCrates.SHCrates;
 import org.Cry_Legende.sHCrates.config.ConfigManager;
 import org.Cry_Legende.sHCrates.config.CrateConfigManager;
@@ -284,7 +285,7 @@ public class CrateManager {
         ConfigurationSection defaultFillerSec = guiSection.getConfigurationSection("FillerItems.DefaultFiller");
         if (defaultFillerSec != null) {
             String dfMatName = defaultFillerSec.getString("Material", "GRAY_STAINED_GLASS_PANE");
-            Material defaultMat = Material.matchMaterial(dfMatName);
+            Material defaultMat = NomsJeu.materiau(dfMatName, plugin.getLogger(), "crates/" + crateId + ".yml FillerItems.DefaultFiller.Material");
             if (defaultMat == null) defaultMat = Material.GRAY_STAINED_GLASS_PANE;
             defaultFillerConfig = new PreviewGUIConfig.DefaultFillerConfig(defaultMat, defaultFillerSec.getString("Name", " "));
         }
@@ -307,7 +308,8 @@ public class CrateManager {
                             plugin.getLogger().warning("Invalid slot format in FillerItems for crate " + crateId + ", key " + key + ": '" + slotsStr + "'. Error: " + e.getMessage());
                         }
                     }
-                    Material entryMat = Material.matchMaterial(entrySec.getString("Material", ""));
+                    Material entryMat = NomsJeu.materiau(entrySec.getString("Material", ""), plugin.getLogger(),
+                        "crates/" + crateId + ".yml FillerItems." + key + ".Material");
                     fillerEntries.put(key, new PreviewGUIConfig.FillerEntryConfig(
                         entryMat, entrySec.getString("Name", " "),
                         entrySec.getStringList("Lore"), slots,
@@ -328,7 +330,8 @@ public class CrateManager {
             for (String buttonKey : buttonsSection.getKeys(false)) {
                 ConfigurationSection btnCfgSec = buttonsSection.getConfigurationSection(buttonKey);
                 if (btnCfgSec != null && btnCfgSec.contains("Slot")) {
-                    Material btnMat = Material.matchMaterial(btnCfgSec.getString("Item.Material", "STONE"));
+                    Material btnMat = NomsJeu.materiau(btnCfgSec.getString("Item.Material", "STONE"), plugin.getLogger(),
+                        "crates/" + crateId + ".yml Buttons." + buttonKey + ".Item.Material");
                     PreviewGUIConfig.ItemConfig itemConfig = new PreviewGUIConfig.ItemConfig(
                         btnMat, btnCfgSec.getString("Item.Name", "&cButton"),
                         btnCfgSec.getStringList("Item.Lore"),
@@ -404,7 +407,8 @@ public class CrateManager {
     private Reward parseReward(String rewardId, ConfigurationSection rewardConfig, String crateDisplayName) {
         boolean displayInPreview = rewardConfig.getBoolean("DisplayInPreview", true);
         String displayName = ChatUtils.colorize(rewardConfig.getString("DisplayName", "&cUnnamed Reward"));
-        Material displayItemMat = Material.matchMaterial(rewardConfig.getString("DisplayItem", "STONE"));
+        Material displayItemMat = NomsJeu.materiau(rewardConfig.getString("DisplayItem", "STONE"), plugin.getLogger(),
+            "Récompense " + rewardId + " (" + crateDisplayName + ") DisplayItem");
         if (displayItemMat == null) {
             displayItemMat = Material.STONE;
         }

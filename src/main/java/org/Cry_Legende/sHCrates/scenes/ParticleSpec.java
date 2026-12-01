@@ -1,11 +1,10 @@
 package org.Cry_Legende.sHCrates.scenes;
 
+import org.Cry_Legende.sHCrates.NomsJeu;
 import org.Cry_Legende.sHCrates.config.ConfigManager;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
-import org.bukkit.Registry;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 
 import java.util.Locale;
@@ -71,15 +70,8 @@ public record ParticleSpec(Particle particle, Color color, Color color2, float s
     }
 
     private static Particle particle(String name) {
-        String n = name.trim().toLowerCase(Locale.ROOT);
-        NamespacedKey key = NamespacedKey.fromString(n.contains(":") ? n : "minecraft:" + n);
-        Particle found = key == null ? null : Registry.PARTICLE_TYPE.get(key);
-        if (found != null) return found;
-        try {
-            return Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        // identifiant du jeu ou ancien nom en capitales ; null (sans journal) si inconnu, l'appelant le signale
+        return NomsJeu.particule(name, null, null);
     }
 
     private static boolean needsColor(Particle particle) {

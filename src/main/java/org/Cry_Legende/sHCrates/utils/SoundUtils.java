@@ -1,11 +1,9 @@
 package org.Cry_Legende.sHCrates.utils;
 
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
+import org.Cry_Legende.sHCrates.NomsJeu;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,15 +47,7 @@ public final class SoundUtils {
     }
 
     private static Optional<Sound> resolve(String raw) {
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return Optional.ofNullable(key == null ? null : Registry.SOUND_EVENT.get(key));
-        }
-        try {
-            return Optional.ofNullable((Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null));
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return Optional.empty();
-        }
+        // Sans journal : un son inconnu ne joue rien, comme une option vide
+        return Optional.ofNullable(NomsJeu.son(raw, null, null));
     }
 }
