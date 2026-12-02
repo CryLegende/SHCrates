@@ -394,7 +394,11 @@ public final class SceneManager implements Listener {
     private Player capturing;
     private final List<org.bukkit.inventory.ItemStack> captured = new ArrayList<>();
 
-    /** Pendant la remise d'un lot (synchrone) : retient les objets qui tombent près du joueur (inventaire plein). */
+    /**
+     * Pendant la remise d'un lot (synchrone) : retient les objets posés près du joueur quand son inventaire est plein.
+     * SHInventoryPages annule cette apparition quand il range l'objet dans une page ou le met de côté : l'événement
+     * est lu même annulé, pour que la scène reconnaisse l'objet donné.
+     */
     void beginCapture(Player player) {
         capturing = player;
         captured.clear();
@@ -407,7 +411,7 @@ public final class SceneManager implements Listener {
         return out;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)
     public void onItemSpawn(org.bukkit.event.entity.ItemSpawnEvent event) {
         Player p = capturing;
         if (p == null || !event.getLocation().getWorld().equals(p.getWorld())) return;

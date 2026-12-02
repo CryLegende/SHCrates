@@ -368,7 +368,7 @@ final class PaquetScene extends Scene {
         });
     }
 
-    /** Joue la récompense du lot et rend ce qu'elle a donné (nouvel objet de l'inventaire, ou tombé à côté). */
+    /** Joue la récompense du lot et rend ce qu'elle a donné (nouvel objet de l'inventaire, ou posé sur le joueur). */
     private ItemStack give(Lot l) {
         ItemStack[] before = copy(owner.getInventory().getContents());
         manager.beginCapture(owner);
