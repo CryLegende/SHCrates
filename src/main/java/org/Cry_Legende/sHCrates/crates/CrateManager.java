@@ -648,6 +648,39 @@ public class CrateManager {
         return false;
     }
 
+    /** Matières des clés de toutes les caisses chargées : seuls les objets de ces matières passent par la conversion. */
+    public Set<Material> keyMaterials() {
+        Set<Material> materials = EnumSet.of(Material.TRIPWIRE_HOOK);
+        for (Crate crate : loadedCrates.values()) {
+            if (crate.getKeyConfig() != null) materials.add(crate.getKeyConfig().getMaterial());
+        }
+        return materials;
+    }
+
+    /**
+     * Clé telle que le plugin la donne aujourd'hui pour la caisse à laquelle appartient cette clé (même identifiant
+     * interne dans sa marque), pour remplacer une clé donnée avec un ancien format ou un ancien texte : nom et description
+     * (texte, mise en forme, lien cliquable). Null quand il n'y a rien à changer : pas une clé, caisse disparue, deux
+     * caisses au même identifiant (on ne sait pas laquelle), ou clé déjà identique à l'actuelle.
+     */
+    public ItemStack currentKeyOf(ItemStack item) {
+        if (item == null || item.getType().isAir()) return null;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return null;
+        NamespacedKey nbtKey = new NamespacedKey(plugin, configManager.getPhysicalKeyNbtTag());
+        String internalId = meta.getPersistentDataContainer().get(nbtKey, PersistentDataType.STRING);
+        if (internalId == null) return null;
+        Crate found = null;
+        for (Crate crate : loadedCrates.values()) {
+            if (!internalId.equals(crate.getInternalID())) continue;
+            if (found != null) return null;
+            found = crate;
+        }
+        if (found == null) return null;
+        ItemStack current = createPhysicalKeyItem(found);
+        return current == null || current.isSimilar(item) ? null : current;
+    }
+
     public int takePhysicalKeys(Player player, Crate crate, int amountToTake) {
         if (player == null || crate == null || amountToTake <= 0) {
             return 0;

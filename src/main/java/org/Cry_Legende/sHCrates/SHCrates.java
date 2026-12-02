@@ -22,12 +22,14 @@ import org.Cry_Legende.sHCrates.placeholders.SHCratesExpansion;
 import org.Cry_Legende.sHCrates.storage.PendingKeys;
 import org.Cry_Legende.sHCrates.storage.PlayerDataManager;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Set;
 import java.util.logging.Level;
 
 public final class SHCrates extends JavaPlugin {
@@ -47,6 +49,8 @@ public final class SHCrates extends JavaPlugin {
     private RewardDialogs rewardDialogs;
     // Non nul seulement avec SHNetwork : clés mises de côté dans la base partagée
     private NetworkKeys network;
+    // Remplace les clés données avec un ancien format par la clé actuelle de leur caisse
+    private ConversionObjets conversion;
 
     private boolean placeholderApiHooked = false;
 
@@ -85,6 +89,7 @@ public final class SHCrates extends JavaPlugin {
         registerListeners();
         sceneManager.start();
         pendingKeys.start();
+        startConversion();
 
         // 5. Hook avec PlaceholderAPI
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -101,6 +106,9 @@ public final class SHCrates extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (conversion != null) {
+            conversion.arreter();
+        }
         // Solder les ouvertures en cours AVANT toute sauvegarde : le plugin étant déjà désactivé,
         // aucune tâche ne peut plus être planifiée, les récompenses sont donc données tout de suite.
         if (pendingKeys != null) {
@@ -171,6 +179,18 @@ public final class SHCrates extends JavaPlugin {
             if (db != null) db.close();
             getLogger().log(Level.SEVERE, "SHNetwork présent mais inutilisable, clés mises de côté locales à ce serveur : " + e);
         }
+    }
+
+    /**
+     * (Re)lance la conversion des anciennes clés : les matières à surveiller viennent des caisses chargées, elle est donc
+     * relancée après un /shcrates reload qui a changé la matière d'une clé.
+     */
+    public void startConversion() {
+        if (conversion != null) {
+            conversion.arreter();
+        }
+        Set<Material> materials = crateManager.keyMaterials();
+        conversion = new ConversionObjets(this, materials, (item, holder) -> crateManager.currentKeyOf(item));
     }
 
     /** Mode réseau actif, ou null sur un serveur seul. */

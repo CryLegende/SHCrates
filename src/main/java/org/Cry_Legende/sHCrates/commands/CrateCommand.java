@@ -779,6 +779,7 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             return;
         }
         plugin.getSceneManager().spots().load();
+        plugin.startConversion();
         plugin.getRewardDialogs().setBlind(plugin.getConfigManager().getBoolean("aveugler-pendant-dialogues", true));
         // modèles des blocs BlockDisplayCreator montrés par les scènes : relus à leur prochaine apparition
         if (plugin.getSceneManager() != null) plugin.getSceneManager().forgetBdcModels();
